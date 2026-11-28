@@ -701,6 +701,18 @@ def migrate_v43():
             db_execute(sql)
         except Exception as err:
             print(f'⚠️ v4.3 移行の一部に失敗(続けます): {sql[:60].strip()} … {err}')
+    # ⏱ 時間系ミニゲームの記録を、ミリ秒に換算する(1回だけ。迷路・マインは 秒→ms、ナンバータッチは 0.1秒→ms)
+    for kv_key, game, mult in (('mini_unit_maze_ms', 'maze', 1000), ('mini_unit_mines_ms', 'mines', 1000), ('mini_unit_numtouch_ms', 'numtouch', 100)):
+        try:
+            with db_transaction() as cur:
+                cur.execute('SELECT pg_advisory_xact_lock(430002)')
+                cur.execute('SELECT v FROM app_kv WHERE k = %s', [kv_key])
+                if not cur.fetchone():
+                    cur.execute('UPDATE mini_scores SET best = best * %s WHERE game = %s', [mult, game])
+                    cur.execute("INSERT INTO app_kv (k, v, updated_at) VALUES (%s, '1', NOW()) ON CONFLICT (k) DO NOTHING", [kv_key])
+                    print(f'⏱ {game} の記録を ×{mult}(ミリ秒)に換算しました')
+        except Exception as err:
+            print(f'⚠️ {game} の記録の換算に失敗(次回の起動で再試行します): {err}')
     # ❄ シーズンの切り替え: 前のバトルパスの記録を保管して、全員のXPと受け取り記録を0に戻す(1回だけ)
     try:
         with db_transaction() as cur:
@@ -749,7 +761,7 @@ import social  # 💬🗳🎁 投票・ギフト・メッセージ編集(別フ�
 import titles  # 🏷 称号(別ファイル)
 import season  # ❄ ウィンターパスの計算・報酬表(別ファイル)
 import v43  # 🆕 プロフィール・実績・統計・クラウド保存(別ファイル)
-GACHA_SKIN_ID_SET = set(GACHA_SKIN_IDS) | halloween.ALL_SKIN_IDS | season.ALL_SKIN_IDS   # 自称で所持できない(サーバー付与のみ)スキン
+GACHA_SKIN_ID_SET = set(GACHA_SKIN_IDS) | halloween.ALL_SKIN_IDS | season.ALL_SKIN_IDS | v43.WG_ALL_IDS   # 自称で所持できない(サーバー付与のみ)スキン
 GACHA_COST = 2000
 GACHA_RATE_PER_SKIN = 0.0003  # 1スキンあたり0.03%(8種で合計0.24%) ← とても出にくい(天井1000回で必ず1つ)
 GACHA_PITY_THRESHOLD = 1000
@@ -1479,6 +1491,33 @@ def migrate_admin_id():
         print(f'管理者IDの引っ越しに失敗: {err}')
 
 
+def bootstrap_admin():
+    """管理者アカウント(ADMIN_USER_ID)が無いとき、環境変数 ADMIN_INIT_PASSWORD があれば、起動時に作る(復旧用)。
+    ・管理者のIDは予約IDなので、普通の /api/register では作れない。消してしまったときは、これで作り直す
+    ・すでにあるときは、何もしない(パスワードを上書きしない)。作ったあとは、環境変数を消すこと
+    ・ログインに使うパスワードは、ADMIN_INIT_PASSWORD の値(8文字以上)。復元コードは、サーバーのログに1回だけ出る"""
+    pw = (os.getenv('ADMIN_INIT_PASSWORD') or '').strip()
+    if not pw:
+        return
+    try:
+        if db_query('SELECT 1 FROM users WHERE id = %s', [ADMIN_USER_ID]):
+            print(f'👑 ADMIN_INIT_PASSWORD が設定されたままです。管理者アカウント({ADMIN_USER_ID})は すでにあるので、何もしません。この環境変数は、削除してください')
+            return
+        if len(pw) < 8:
+            print('⚠️ ADMIN_INIT_PASSWORD は 8文字以上にしてください。管理者アカウントは作りませんでした')
+            return
+        code = generate_recovery_code()
+        with db_transaction() as cur:
+            for tbl, col in ORPHAN_PURGE:                          # 消えたアカウントの「持ち主のいない古いデータ」を片付ける(重複エラー防止)
+                cur.execute(f'DELETE FROM {tbl} WHERE {col} = %s', [ADMIN_USER_ID])
+            cur.execute('INSERT INTO users (id, password_hash, recovery_code, recovery_code_used, display_name) VALUES (%s, %s, %s, %s, %s)',
+                        [ADMIN_USER_ID, hash_password(pw), code, False, ADMIN_USER_ID])
+        print(f'👑 管理者アカウント({ADMIN_USER_ID})を作りました。パスワードは ADMIN_INIT_PASSWORD の値です。復元コード: {code}')
+        print('   ★ もう、環境変数 ADMIN_INIT_PASSWORD は不要です。Render の Environment から削除してください(残しても、上書きはされません)')
+    except Exception as err:
+        print(f'⚠️ 管理者アカウントの作成に失敗: {err}')
+
+
 def id_is_reserved(user_id):
     return str(user_id or '').lower() in RESERVED_IDS
 
@@ -2013,7 +2052,7 @@ def ranking():
     try:
         if rtype not in ('playtime', 'coins'):
             rtype = 'score'
-            if mode not in ['soft', 'baked', 'hard', 'extreme', 'tetris', 'timeattack']:
+            if mode not in ['soft', 'baked', 'hard', 'extreme', 'items', 'tetris', 'timeattack']:
                 mode = 'soft'
         data = ttl_cache(f'rank:{rtype}:{mode}', RANK_CACHE_SEC, lambda: _rank_build(mode, rtype))
         out = dict(data)
@@ -2163,6 +2202,11 @@ def _bp_grant(cur, user_id, items, u):
     except Exception:
         skins = ['default']
     unlocks = list(u.get('unlocks') or [])
+    eco_items = [it for it in items if it['type'] in ('boost', 'premium')]
+    if eco_items:                                  # ⏱ブースト券・💎プレミアムコインは users.v43 に入る(v43.py)
+        v = v43._as_json(u.get('v43'), {})
+        v43.grant_items(v, eco_items)
+        cur.execute('UPDATE users SET v43 = %s WHERE id = %s', [json.dumps(v), user_id])
     for it in items:
         t = it['type']
         if t == 'coins':
@@ -2204,8 +2248,8 @@ def battlepass_state():
                         'xp': xp, 'level': level, 'xpIntoLevel': into, 'xpPerLevel': need,
                         'rewards': window, 'specials': season.specials_view(level, upto, extra), 'nextSpecial': nxt,
                         'pendingCount': p_count, 'pendingCoins': p_coins, 'pendingTickets': p_tickets,
-                        'pendingItems': [{'level': x['level'], 'labels': [i['label'] for i in x['items'] if i['type'] in ('skin', 'cosmetic', 'title')]} for x in p_specials
-                                         if any(i['type'] in ('skin', 'cosmetic', 'title') for i in x['items'])]})
+                        'pendingItems': [{'level': x['level'], 'labels': [i['label'] for i in x['items'] if i['type'] in ('skin', 'cosmetic', 'title', 'premium', 'boost')]} for x in p_specials
+                                         if any(i['type'] in ('skin', 'cosmetic', 'title', 'premium', 'boost') for i in x['items'])]})
     except ApiError as e:
         return jsonify({'error': e.message}), e.status
     except Exception as err:
@@ -2224,6 +2268,8 @@ def battlepass_addxp():
             add_amount = 0
         add_amount = max(0, min(5000, add_amount))          # ゲームの結果から増える分は、1回5000まで(ギフトや報酬は別の経路)
         if add_amount:
+            vrows = db_query('SELECT v43 FROM users WHERE id = %s', [user_id])
+            add_amount *= v43.mult_of(v43._as_json(vrows[0].get('v43'), {}) if vrows else {}, 'xp')       # ⏱ 経験値ブースト(v4.3)
             db_execute('UPDATE users SET battlepass_xp = COALESCE(battlepass_xp, 0) + %s WHERE id = %s', [add_amount, user_id])
         return jsonify({'ok': True})
     except ApiError as e:
@@ -2244,7 +2290,7 @@ def battlepass_claim():
         if lv < 1:
             raise ApiError('レベルを指定してください', 400)
         with db_transaction() as cur:
-            cur.execute('SELECT coins, battlepass_xp, battlepass_claimed, gacha_state, skins, unlocks '
+            cur.execute('SELECT coins, battlepass_xp, battlepass_claimed, gacha_state, skins, unlocks, v43 '
                         'FROM users WHERE id = %s FOR UPDATE', [user_id])
             u = cur.fetchone()
             if not u:
@@ -2264,7 +2310,7 @@ def battlepass_claim():
             cur.execute('UPDATE users SET coins=%s, battlepass_claimed=%s, gacha_state=%s WHERE id=%s',
                         [coins, season.dump_claimed(upto, extra), json.dumps(gs), user_id])
         return jsonify({'ok': True, 'reward': items[0], 'items': items, 'coins': coins, 'freeTickets': gs['freeTickets'],
-                        'newSkins': skins_new, 'newCosmetics': cos_new})
+                        'newSkins': skins_new, 'newCosmetics': cos_new, 'newEco': [i['label'] for i in items if i['type'] in ('boost', 'premium')]})
     except ApiError as e:
         return jsonify({'error': e.message}), e.status
     except Exception as err:
@@ -2278,7 +2324,7 @@ def battlepass_claim_all():
     try:
         user_id = require_auth()
         with db_transaction() as cur:
-            cur.execute('SELECT coins, battlepass_xp, battlepass_claimed, gacha_state, skins, unlocks '
+            cur.execute('SELECT coins, battlepass_xp, battlepass_claimed, gacha_state, skins, unlocks, v43 '
                         'FROM users WHERE id = %s FOR UPDATE', [user_id])
             u = cur.fetchone()
             if not u:
@@ -2288,7 +2334,7 @@ def battlepass_claim_all():
             count, total_coins, total_tickets, specials = season.pending(level, upto, extra)
             if count <= 0:
                 raise ApiError('受け取れる報酬がありません', 400)
-            special_items = [i for x in specials for i in x['items'] if i['type'] in ('skin', 'cosmetic')]
+            special_items = [i for x in specials for i in x['items'] if i['type'] in ('skin', 'cosmetic', 'boost', 'premium')]
             _c, _t, skins_new, cos_new = _bp_grant(cur, user_id, special_items, u)
             coins = int(u.get('coins') or 0) + total_coins
             gs = u.get('gacha_state') or {'totalPulls': 0, 'pityCounter': 0}
@@ -2297,7 +2343,7 @@ def battlepass_claim_all():
                         [coins, season.dump_claimed(level, set()), json.dumps(gs), user_id])
         return jsonify({'ok': True, 'claimedCount': count, 'totalCoins': total_coins,
                         'totalTickets': total_tickets, 'coins': coins, 'freeTickets': gs['freeTickets'],
-                        'newSkins': skins_new, 'newCosmetics': cos_new})
+                        'newSkins': skins_new, 'newCosmetics': cos_new, 'newEco': [i['label'] for i in special_items if i['type'] in ('boost', 'premium')]})
     except ApiError as e:
         return jsonify({'error': e.message}), e.status
     except Exception as err:
@@ -2432,7 +2478,7 @@ def run_weekly_challenge_scheduler():
                 db_execute('UPDATE users SET coins = coins + %s WHERE id = %s',
                            [WEEKLY_CHALLENGE_REWARD, top[0]['user_id']])
                 print(f"🎁 週替わりチャレンジ報酬: {top[0]['user_id']} に{WEEKLY_CHALLENGE_REWARD}コイン")
-        modes = ['soft', 'baked', 'hard', 'extreme']
+        modes = ['soft', 'baked', 'hard', 'extreme', 'items']
         db_execute(
             'INSERT INTO weekly_challenge (week_key, mode, size) VALUES (%s, %s, %s) ON CONFLICT (week_key) DO NOTHING',
             [week_key, random.choice(modes), random.randint(5, 18)]
@@ -2638,6 +2684,10 @@ def quests_claim():
 def account_delete():
     try:
         user_id = require_auth()
+        if user_id == ADMIN_USER_ID:
+            # 管理者のIDは「予約ID」で、普通の新規登録では作れない。消すと作り直せなくなるので、アプリからは消せないようにしている
+            # (消してしまったときの復旧は、README の「管理者アカウントを消してしまったとき」)
+            return jsonify({'error': '管理者アカウントは、アプリからは削除できません(消すと作り直せなくなるため)'}), 403
         db_execute('DELETE FROM devices WHERE user_id = %s', [user_id])
         db_execute('DELETE FROM users WHERE id = %s', [user_id])
         try:                                                    # 画像・サポートチャットも一緒に消す
@@ -3038,7 +3088,7 @@ def admin_command():
                 raise ValueError('使用法: /setscore <ユーザーID> <mode> <score>')
             target_id, mode = args[0], args[1]
             score = to_int(args[2])
-            valid_modes = ['soft', 'baked', 'hard', 'extreme', 'tetris', 'timeattack']
+            valid_modes = ['soft', 'baked', 'hard', 'extreme', 'items', 'tetris', 'timeattack']
             if mode not in valid_modes:
                 raise ValueError(f"モードは {', '.join(valid_modes)} のいずれかです")
             if score is None or score < 0:
@@ -3052,13 +3102,32 @@ def admin_command():
             # 次にそのモードを実際にプレイしたら、この値は消えて本物の結果で上書きされる。
             forced = rows[0].get('admin_forced_scores') or {}
             forced[mode] = True
-            regular_modes = ['soft', 'baked', 'hard', 'extreme']
+            regular_modes = ['soft', 'baked', 'hard', 'extreme', 'items']
             regular_scores = [best_scores[m] for m in regular_modes if isinstance(best_scores.get(m), (int, float))]
             max_score = max(regular_scores) if regular_scores else 0
             db_execute('UPDATE users SET best_scores = %s, best_score = %s, admin_forced_scores = %s WHERE id = %s',
                        [json.dumps(best_scores), max_score, json.dumps(forced), target_id])
             result = (f'✅ {target_id} の {mode}モードのベストスコアを {score} に設定しました。\n'
                       f'※ これは「1回だけ有効」な仮の値です。次に {mode} をプレイすると、その結果で上書きされます。')
+
+        elif cmd == '/premium':
+            # 使い方: /premium <ユーザーID> <枚数>   💎プレミアムコインを贈る(マイナスで減らす)
+            if len(args) < 2:
+                raise ValueError('使い方: /premium <ユーザーID> <枚数>')
+            n = to_int(args[1])
+            if n is None:
+                raise ValueError('枚数は整数で指定してください')
+            with db_transaction() as cur:
+                cur.execute('SELECT v43 FROM users WHERE id = %s FOR UPDATE', [args[0]])
+                row = cur.fetchone()
+                if not row:
+                    raise ValueError('ユーザーが見つかりません')
+                vv = v43._as_json(row.get('v43'), {}); ee = v43.eco_of(vv)
+                ee['premium'] = max(0, ee['premium'] + n)
+                if n > 0:
+                    ee['premiumTotal'] += n
+                cur.execute('UPDATE users SET v43 = %s WHERE id = %s', [json.dumps(vv), args[0]])
+            result = f'✅ {args[0]} の💎プレミアムコインを {n:+d} しました(いま {ee["premium"]} 枚)'
 
         elif cmd == '/safety':
             if len(args) == 0:
@@ -3262,7 +3331,7 @@ def admin_command():
             reward_coins = to_int(args[3])
             ev_year, ev_month, ev_day = to_int(args[4]), to_int(args[5]), to_int(args[6])
             hour_jst, minute_jst = to_int(args[7]), to_int(args[8])
-            valid_modes2 = ['soft', 'baked', 'hard', 'extreme', 'tetris', 'timeattack']
+            valid_modes2 = ['soft', 'baked', 'hard', 'extreme', 'items', 'tetris', 'timeattack']
             valid_recurrence = ['once', 'daily', 'weekly', 'monthly']
             if recurrence not in valid_recurrence:
                 raise ValueError(f"繰り返しは {', '.join(valid_recurrence)} のいずれかです")
@@ -3324,7 +3393,7 @@ def admin_command():
             result = """📋 使用可能なコマンド:
   /setcoins <ユーザーID> <amount> - 指定ユーザーのコインを設定
   /addcoins <ユーザーID> <amount> - 指定ユーザーのコインに加算（元のコイン+amount）
-  /setscore <ユーザーID> <mode> <score> - 指定ユーザーのモード別スコア設定 (soft, baked, hard, extreme, tetris, timeattack)
+  /setscore <ユーザーID> <mode> <score> - 指定ユーザーのモード別スコア設定 (soft, baked, hard, extreme, items, tetris, timeattack)
   /safety [on|off] - 強制セーフティモード（引数なしで状態表示）
   /announce <メッセージ> - 全ユーザーにお知らせを配信
   /eventadd <once|daily|weekly|monthly> <mode> <順位> <コイン> <年> <月> <日> <時> <分> - ランキング順位者へコインを自動配布するイベントを追加(JST基準)
@@ -3518,6 +3587,14 @@ def user_profile(user_id_param):
 # ===================== 🎃 ハロウィンイベントのAPIを登録 =====================
 halloween.BP_XP_PER_LEVEL = BATTLEPASS_XP_PER_LEVEL        # (旧)
 halloween.bp_level_of = bp_level_of                        # ランキングに出すバトルパスLv(新しい計算)
+
+
+def _event_mult(uid):
+    rows = db_query('SELECT v43 FROM users WHERE id = %s', [uid])
+    return v43.mult_of(v43._as_json(rows[0].get('v43'), {}) if rows else {}, 'event')
+
+
+halloween.event_mult = _event_mult                         # ⏱ イベント通貨ブースト券(v4.3)
 halloween.register(app, db_query, db_transaction, require_auth, ApiError)
 import minigames  # 🕹 ミニゲームのランキング(別ファイル)
 minigames.BP_XP_PER_LEVEL = BATTLEPASS_XP_PER_LEVEL
@@ -3563,6 +3640,7 @@ def start_app():
     try:
         init_db()
         print('✅ データベース初期化完了')
+        bootstrap_admin()                       # 👑 管理者アカウントが無いとき(消してしまったとき)の復旧
     except Exception as err:
         # テーブル作成に失敗しても、原因（大抵はDATABASE_URLかSSL設定）が
         # ログに残るようにしつつ、プロセス自体は落とさない

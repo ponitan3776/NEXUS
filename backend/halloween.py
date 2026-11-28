@@ -563,6 +563,7 @@ def time_info():
 # ===================== v3.6 パート2: ボーナス・図鑑・スタンプ・畑など =====================
 BP_XP_PER_LEVEL = 1000                      # (旧)
 bp_level_of = lambda xp: int(xp or 0) // 1000 + 1   # app.py が新しい計算(season.level_of)を入れてくれる
+event_mult = lambda uid: 1                          # app.py が、イベント通貨ブースト(v43.py)の倍率を返す関数を入れてくれる
 MINI_IDS = list(C.MINI_GAME_IDS)          # スタンプラリーの対象(ミニゲームを足したら C.MINI_GAME_IDS と minigames.py の GAMES の両方に足す)
 
 
@@ -1015,6 +1016,10 @@ def register(app, db_query, db_transaction, require_auth, ApiError):
             gained = 0
             dex_drop, new_stamp = None, False
             mult, boost_label = candy_boost()
+            try:
+                mult = mult * max(1, int(event_mult(user_id)))      # ⏱ イベント通貨ブースト券(v4.3)
+            except Exception:
+                pass
             if now_ts - float(st.get('lastReport') or 0) >= 8:       # 連打対策(8秒以内の連続報告は無視)
                 base = candies_for_game(score, lines, tspins, pcs, is_duel)
                 if mini_id:

@@ -24,7 +24,7 @@ GAMES = {
     'snake':  ('high', 0, None,       '個'),    # 15×15マスなので最大でも220個
     'memory': ('low', 0, None,       '手'),    # 8組なので最短8手
     'whack':  ('high', 0, None,      '点'),    # 30秒
-    'mines':  ('low', 0, None,      '秒'),    # 勝ったときのクリア秒数
+    'mines':  ('low', 0, None,      'ms'),    # 勝ったときのクリア時間(ミリ秒。v4.3 から)
     'flight': ('high', 0, None,      '枚'),
     # --- v3.6 で追加 ---
     'dino':     ('high', 0, None, '点'),     # ゴースト・ラン(走った距離)
@@ -33,10 +33,10 @@ GAMES = {
     'reflex':   ('low', 0, None,  'ms'),     # ガイコツ反射神経(5回の平均)
     'catch':    ('high', 0, None,  '点'),     # キャンディキャッチ
     'math':     ('high', 0, None,   '問'),     # ばけばけ計算
-    'maze':     ('low', 0, None,  '秒'),     # まよいの洋館
+    'maze':     ('low', 0, None,  'ms'),     # こおりの迷宮(ミリ秒。v4.3 から。最低秒数の制限はなし)
     'slide':    ('low', 0, None,   '手'),     # スライドパズル
     'lights':   ('low', 0, None,   '手'),     # ともしびライツアウト
-    'numtouch': ('low', 0, None,  '0.1秒'),  # ナンバータッチ(0.1秒単位)
+    'numtouch': ('low', 0, None,  'ms'),     # ナンバータッチ(ミリ秒。v4.3 から。以前は0.1秒単位)
     'stroop':   ('high', 0, None,   '問'),     # いろいろモンスター
     'stack':    ('high', 0, None,   '段'),     # ホーンテッド・スタック
     # --- v3.9 パート3 で追加 ---
@@ -49,11 +49,25 @@ GAMES = {
     'pumpcount': ('high', 0, None,   '問'),      # かぼちゃ数え
     'holdexact': ('low', 0, None, 'ms'),      # ぴったり5秒(誤差)
     # --- v4.0 パート3 拡張で追加 ---
-    'batdodge': ('high', 0, None, '匹'),       # コウモリよけ
+    'batdodge': ('high', 0, None, '本'),       # つららよけ
     'glowmem':  ('high', 0, None,   'ラウンド'), # ともしびメモリー
     'rhythm':   ('high', 0, None, '点'),       # ガイコツ・ビート
     'puffpump': ('high', 0, None, '点'),       # かぼちゃふくらまし
     'wordscr':  ('high', 0, None,   '語'),       # もじならべ
+    # ---- v4.3 で追加(パート5)。下限0・上限なし ----
+    'snowshoot':   ('high', 0, None, '点'),      # 雪玉シューター
+    'penguinjump': ('high', 0, None, 'm'),       # ペンギンジャンプ(登った高さ)
+    'sled':        ('high', 0, None, '点'),      # そりレース
+    'squash':      ('high', 0, None, '回'),      # アイススカッシュ
+    'blizzard':    ('high', 0, None, '点'),      # ブリザード・ラッシュ(限定モード)
+    'iceangling':  ('high', 0, None, '匹'),      # 氷上つり
+    'slotstop':    ('high', 0, None, '点'),      # スロットストップ
+    'balloonpop':  ('high', 0, None, '点'),      # ふうせんわり
+    'pianotiles':  ('high', 0, None, '枚'),      # ゆきのピアノ
+    'targetshoot': ('high', 0, None, '点'),      # ゆきだまターゲット
+    'numdrop':     ('high', 0, None, '点'),      # ナンバードロップ
+    'floodit':     ('high', 0, None, '点'),      # カラーフラッド
+    'hanoi':       ('low',  0, None, '手'),      # ハノイのとう(少ない手数ほど上位)
 }
 
 

@@ -219,6 +219,22 @@ _COSMETIC_LEVELS = [
 # 'lu_snow' は無料枠にも入っているが、Lv10 の報酬としても出す(すでに持っていれば何も起きない)
 
 
+# ===================== ⏱ ブースト券・💎プレミアムコイン(v4.3) =====================
+BOOST_KINDS = {'xp': ('❄', '経験値'), 'coin': ('🪙', 'コイン'), 'event': ('🍬', 'イベント通貨')}
+
+
+def boost_label(kind, mult, minutes):
+    ic, nm = BOOST_KINDS[kind]
+    t = ('%d時間' % (minutes // 60) if minutes % 60 == 0 and minutes >= 60 else '%d分' % minutes)
+    return '⏱ %s%s ×%d(%s)' % (ic, nm, mult, t)
+
+
+def boost_item(kind, mult, minutes, **extra):
+    d = {'type': 'boost', 'kind': kind, 'mult': mult, 'minutes': minutes, 'label': boost_label(kind, mult, minutes)}
+    d.update(extra)
+    return d
+
+
 def cosmetic_label(cid):
     if cid.startswith('theme:'):
         return '🎨 テーマ「%s」' % THEMES.get(cid[6:], cid[6:])
@@ -248,6 +264,16 @@ def _build_specials():
             if not it.get('label'):
                 it['label'] = ('🪙 ボーナス %s コイン' % format(it['amount'], ',')) if it['type'] == 'coins' \
                     else ('🎫 ボーナス チケット×%d' % it['amount'])
+    # ⏱ ブースト券: 15レベルから20レベルごとに、経験値 → コイン → イベント通貨 の順に(長く遊ぶほど、倍率も時間もアップ)
+    kinds = ['xp', 'coin', 'event']
+    for k, lv in enumerate(range(15, LIMITED_MAX + 1, 20)):
+        mult, mins = (2, 30) if lv < 100 else (2, 60) if lv < 300 else (3, 60) if lv < 600 else (3, 120)
+        add(lv, boost_item(kinds[k % 3], mult, mins))
+    for lv, (kind, mult, mins) in {100: ('xp', 3, 60), 250: ('coin', 3, 90), 500: ('xp', 5, 60), 750: ('coin', 5, 60), 1000: ('xp', 5, 180)}.items():
+        add(lv, boost_item(kind, mult, mins, limited=(lv == LIMITED_MAX)))
+    # 💎 プレミアムコイン(とても入手困難。高レベルの特別報酬だけ)
+    for lv, n in {250: 1, 500: 1, 750: 1, 1000: 3}.items():
+        add(lv, {'type': 'premium', 'amount': n, 'label': '💎 プレミアムコイン ×%d' % n, 'limited': lv == LIMITED_MAX})
     # 1000レベル限定の称号(タイトルは称号システム側で、レベル到達で自動獲得される。ここは表示用)
     add(LIMITED_MAX, {'type': 'title', 'id': 'bp_1000', 'label': '🏷 称号「🥶 絶対零度の覇者」', 'limited': True})
     add(500, {'type': 'title', 'id': 'bp_500', 'label': '🏷 称号「🌌 氷原の支配者」'})
@@ -366,7 +392,7 @@ def specials_view(level, upto, extra):
     """1000レベルまでの特別報酬(スキン・演出・テーマ・称号。ボーナスのコインだけの節目は除く)の一覧"""
     out = []
     for lv in SPECIAL_LEVELS:
-        its = [i for i in SPECIALS[lv] if i['type'] in ('skin', 'cosmetic', 'title')]
+        its = [i for i in SPECIALS[lv] if i['type'] in ('skin', 'cosmetic', 'title', 'premium')]
         if not its:
             continue
         out.append({'level': lv, 'items': [dict(i) for i in its],
