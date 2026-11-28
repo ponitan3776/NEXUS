@@ -1,7 +1,7 @@
 {
   "name": "NEXUS",
   "short_name": "NEXUS",
-  "description": "パズル・テトリス・ハロウィンイベント",
+  "description": "パズル・テトリス・ミニゲーム・ウィンターパス",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

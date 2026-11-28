@@ -18,7 +18,7 @@
 (function(){
 
 // バックエンドのURLは config.js で設定する(GitHub Pagesでもここを触らずに済む)
-const API_BASE_URL = String((window.NEXUS_CONFIG && window.NEXUS_CONFIG.API_BASE_URL) || 'https://YOUR-SERVER.enzonic.com').replace(/\/+$/, '');
+const API_BASE_URL = String((window.NEXUS_CONFIG && window.NEXUS_CONFIG.API_BASE_URL) || 'https://pinkyburst.onrender.com').replace(/\/+$/, '');
 
 // ★管理者アカウントのID(バックエンドの ADMIN_USER_ID と必ず合わせること)
 const ADMIN_USER_ID = 'vortx';
@@ -39,7 +39,7 @@ const ADMIN_USER_ID = 'vortx';
   const MUSIC_CATEGORIES = ['すべて', 'クラシック', 'ゲーム', '作業用', 'その他'];
 
   // ===================== 永続化ストレージ(localStorageベース) =====================
-  // このアプリはSurge上の通常のWebページとして動作するため、
+  // このアプリはRender上の通常のWebページとして動作するため、
   // (Claudeアーティファクト専用の window.storage ではなく)標準の localStorage を使う。
   // 呼び出し側のコードは変えずに済むよう、同じインターフェースのラッパーを用意する。
   const appStorage = {
@@ -126,11 +126,12 @@ const ADMIN_USER_ID = 'vortx';
     soft:    { label:'柔らかい', emoji:'🍮' },
     baked:   { label:'焼成',     emoji:'🍪' },
     hard:    { label:'硬い',     emoji:'🍬' },
-    extreme: { label:'激硬',     emoji:'🧊' }
+    extreme: { label:'激硬',     emoji:'🧊' },
+    items:   { label:'アイテム', emoji:'🎁', desc:'ボム💣・いなずま⚡・リロール🔄が出てくる、あそびの幅が広いモード' }
   };
   let currentMode = 'baked';
 
-  const MODE_COIN_MULT = { soft:0.5, baked:1.0, hard:1.5, extreme:3.0 };
+  const MODE_COIN_MULT = { soft:0.5, baked:1.0, hard:1.5, extreme:3.0, items:1.2 };
   function sizeCoinMult(size){ return 8 / size; }
   function coinMultiplier(mode, size){
     const m = mode || currentMode, s = (m==='extreme') ? 8 : (size || SIZE);
@@ -1008,6 +1009,95 @@ const PATTERN_LABELS = {
   const HW_TITLE_GRAD = 'linear-gradient(90deg,#F4C95D,#FF7A2F,#B58CFF)';
   SKINS.push(...HALLOWEEN_SKINS);
 
+  // ===================== ❄ ウィンターパス限定スキン(v4.3。バトルパスの報酬でのみ入手。購入不可) =====================
+  // ※「クリスマス」ではなく「冬」。雪・氷・オーロラ・極夜がテーマ。入手済みのスキンは、シーズンが終わってもずっと使える
+  const wtc = (pairs)=>pairs.map(([a,b])=>({bg:`linear-gradient(135deg,${a},${b})`}));
+  const WINTER_SKINS = [
+    { id:'winter_powder', name:'❄ 粉雪', price:0, gacha:true, event:'winter', desc:'音もなく降り積もる粉雪。白と淡い水色のやさしい配色。ウィンターパスLv.20の報酬。',
+      vars:{ '--bg-deep':'#0a1420','--bg-deep2':'#132235','--panel':'#1b3148','--panel-light':'#264462','--gold':'#E6F4FF','--coral':'#7FB8E8','--mint':'#BDEBFF','--blue':'#8EC5FF','--purple':'#B4C7FF','--pink':'#D8E6FF','--lime':'#CFF3FF','--text':'#F2F9FF','--text-dim':'#8FAAC4' },
+      titleGrad:'linear-gradient(90deg,#E6F4FF,#7FB8E8,#BDEBFF)',
+      colors:wtc([['#F2F9FF','#BFD9F0'],['#BDEBFF','#7FC4E8'],['#D8E6FF','#9DB6E0'],['#8EC5FF','#5A93D0'],['#CFF3FF','#8FD3EE'],['#B4C7FF','#7F95E0'],['#FFFFFF','#D0E4F6']]) },
+    { id:'winter_icecrystal', name:'🧊 氷晶', price:0, gacha:true, event:'winter', desc:'透きとおる氷の結晶。シアンと群青がきらりと光る。ウィンターパスLv.50の報酬。',
+      vars:{ '--bg-deep':'#04121c','--bg-deep2':'#08243a','--panel':'#0e3550','--panel-light':'#154a6e','--gold':'#7FF0FF','--coral':'#3DB8F0','--mint':'#A8FFF4','--blue':'#4DA8FF','--purple':'#7A8CFF','--pink':'#9AD8FF','--lime':'#B8FFF0','--text':'#EFFFFF','--text-dim':'#7FB2C8' },
+      titleGrad:'linear-gradient(90deg,#7FF0FF,#3DB8F0,#7A8CFF)',
+      colors:wtc([['#7FF0FF','#1FA8D0'],['#3DB8F0','#1070B0'],['#A8FFF4','#40C8C0'],['#4DA8FF','#1860C0'],['#7A8CFF','#4050C8'],['#C8F8FF','#70C8E0'],['#2090C8','#0A5080']]) },
+    { id:'winter_blizzard', name:'🌨 吹雪', price:0, gacha:true, event:'winter', animType:'pulse', desc:'吹きすさぶ雪の中で、ブロックがゆらゆらと明滅する。ウィンターパスLv.80の報酬。',
+      vars:{ '--bg-deep':'#0c1118','--bg-deep2':'#18212e','--panel':'#243244','--panel-light':'#31445c','--gold':'#DCE8F5','--coral':'#8AA8C8','--mint':'#C0D8EE','--blue':'#7CA0D0','--purple':'#9CA8D8','--pink':'#C4D0E8','--lime':'#D8E6F4','--text':'#F4F8FC','--text-dim':'#8A9CB2' },
+      titleGrad:'linear-gradient(90deg,#DCE8F5,#8AA8C8,#9CA8D8)',
+      colors:wtc([['#F0F6FC','#B8CCE0'],['#C0D8EE','#7C9CC0'],['#DCE8F5','#98B0CC'],['#8AA8C8','#506C90'],['#9CA8D8','#6070A8'],['#E4ECF6','#A8BCD4'],['#7CA0D0','#40608C']]) },
+    { id:'winter_frostglass', name:'🪟 霜ガラス', price:0, gacha:true, event:'winter', desc:'冷えた窓ガラスに咲く霜の花。淡いミントとラベンダー。ウィンターパスLv.120の報酬。',
+      vars:{ '--bg-deep':'#0a161a','--bg-deep2':'#12292f','--panel':'#1b3d45','--panel-light':'#26565f','--gold':'#C8FFF4','--coral':'#6FD0C8','--mint':'#A8F0E4','--blue':'#7CC8E8','--purple':'#B0B8F0','--pink':'#D0E8F8','--lime':'#D8FFF0','--text':'#F0FFFC','--text-dim':'#84AEB4' },
+      titleGrad:'linear-gradient(90deg,#C8FFF4,#6FD0C8,#B0B8F0)',
+      colors:wtc([['#C8FFF4','#6CC8BC'],['#A8F0E4','#48B0A4'],['#7CC8E8','#3C88B0'],['#B0B8F0','#7080C0'],['#D0E8F8','#90B8D8'],['#6FD0C8','#2C9088'],['#E8FFFA','#A0D8D0']]) },
+    { id:'winter_aurora', name:'🌌 オーロラ', price:0, gacha:true, event:'winter', animType:'pan', gachaEffect:true, desc:'極北の空に揺れる緑と紫の光のカーテン。ウィンターパスLv.180の報酬。',
+      vars:{ '--bg-deep':'#030b14','--bg-deep2':'#071c2a','--panel':'#0c2e3c','--panel-light':'#124456','--gold':'#7CFFC8','--coral':'#B06CFF','--mint':'#5CFFA8','--blue':'#4CC0FF','--purple':'#A070FF','--pink':'#E080FF','--lime':'#9CFF7C','--text':'#EFFFF8','--text-dim':'#78B0B0' },
+      titleGrad:'linear-gradient(90deg,#7CFFC8,#4CC0FF,#B06CFF)',
+      colors:wtc([['#5CFFA8','#10B070'],['#4CC0FF','#1070C0'],['#A070FF','#5028C0'],['#7CFFC8','#20B890'],['#E080FF','#A030C0'],['#9CFF7C','#40B020'],['#2C90D0','#0C4880']]) },
+    { id:'winter_glacier', name:'🏔 氷河', price:0, gacha:true, event:'winter', desc:'ゆっくりと流れる巨大な氷河。深い青と純白。ウィンターパスLv.250の報酬。',
+      vars:{ '--bg-deep':'#030d1a','--bg-deep2':'#062040','--panel':'#0a3260','--panel-light':'#10488a','--gold':'#CFEAFF','--coral':'#3C8CE8','--mint':'#9CD4FF','--blue':'#2C78E0','--purple':'#6C8CF0','--pink':'#A8C8FF','--lime':'#C0E4FF','--text':'#F0F8FF','--text-dim':'#7C9CC8' },
+      titleGrad:'linear-gradient(90deg,#CFEAFF,#3C8CE8,#6C8CF0)',
+      colors:wtc([['#CFEAFF','#80B8F0'],['#3C8CE8','#1450B0'],['#9CD4FF','#4C98E0'],['#2C78E0','#0C3C98'],['#6C8CF0','#3050C0'],['#F0F8FF','#B0D0F0'],['#1C60C0','#082C70']]) },
+    { id:'winter_snowowl', name:'🦉 雪原のフクロウ', price:0, gacha:true, event:'winter', animType:'pulse', desc:'静かな雪原で獲物を待つシロフクロウ。白と灰、琥珀色の瞳。ウィンターパスLv.350の報酬。',
+      vars:{ '--bg-deep':'#0c0e12','--bg-deep2':'#181c24','--panel':'#262c38','--panel-light':'#363e4e','--gold':'#FFC85C','--coral':'#D8A050','--mint':'#F2F2F2','--blue':'#9CA8B8','--purple':'#B0A8C0','--pink':'#E0D8D0','--lime':'#FFE090','--text':'#F8F8F8','--text-dim':'#9098A4' },
+      titleGrad:'linear-gradient(90deg,#F2F2F2,#FFC85C,#9CA8B8)',
+      colors:wtc([['#FAFAFA','#C8CCD4'],['#FFC85C','#D89018'],['#E0D8D0','#A8A098'],['#9CA8B8','#606C80'],['#F2F2F2','#B0B4BC'],['#D8A050','#A06C20'],['#3A4254','#1C2230']]) },
+    { id:'winter_northstar', name:'⭐ 北極星', price:0, gacha:true, event:'winter', gachaEffect:true, desc:'凍てつく夜空で動かない、ただひとつの星。深い藍と金の輝き。ウィンターパスLv.450の報酬。',
+      vars:{ '--bg-deep':'#02040e','--bg-deep2':'#060c26','--panel':'#0c1640','--panel-light':'#142260','--gold':'#FFE890','--coral':'#6C80FF','--mint':'#C8D4FF','--blue':'#4C64F0','--purple':'#8C7CFF','--pink':'#B8C0FF','--lime':'#FFF4C0','--text':'#F4F6FF','--text-dim':'#808CC0' },
+      titleGrad:'linear-gradient(90deg,#FFE890,#6C80FF,#8C7CFF)',
+      colors:wtc([['#FFE890','#D0A820'],['#6C80FF','#3040C8'],['#C8D4FF','#8090D8'],['#4C64F0','#1C30B0'],['#8C7CFF','#5040C8'],['#FFF4C0','#E0C870'],['#2C3CA8','#101A60']]) },
+    { id:'winter_diamonddust', name:'💎 ダイヤモンドダスト', price:0, gacha:true, event:'winter', animType:'pan', gachaEffect:true, desc:'極寒の朝にだけ見られる、空気中の氷がきらめく現象。虹色の光がゆっくり流れる。ウィンターパスLv.600の報酬。',
+      vars:{ '--bg-deep':'#070b16','--bg-deep2':'#101a30','--panel':'#1a2a4a','--panel-light':'#264070','--gold':'#FFFFFF','--coral':'#FF9CE8','--mint':'#9CFFF0','--blue':'#7CB8FF','--purple':'#C09CFF','--pink':'#FFB8F0','--lime':'#D8FFB8','--text':'#FFFFFF','--text-dim':'#98A8D0' },
+      titleGrad:'linear-gradient(90deg,#9CFFF0,#FFFFFF,#FF9CE8,#C09CFF)',
+      colors:wtc([['#FFFFFF','#B8D0F0'],['#FF9CE8','#C050B0'],['#9CFFF0','#40C0B0'],['#7CB8FF','#3070C8'],['#C09CFF','#7040C8'],['#FFF0B8','#E0B850'],['#D8FFB8','#80C050']]) },
+    { id:'winter_polarnight', name:'🌃 極夜', price:0, gacha:true, event:'winter', desc:'太陽が昇らない、青黒い冬の夜。街の灯りだけが遠くに瞬く。ウィンターパスLv.750の報酬。',
+      vars:{ '--bg-deep':'#02050a','--bg-deep2':'#050e1a','--panel':'#0a1a2c','--panel-light':'#102842','--gold':'#FFD27C','--coral':'#3C78C8','--mint':'#7CC8F0','--blue':'#2C5CB0','--purple':'#5C6CC8','--pink':'#8CA0D8','--lime':'#FFE8A8','--text':'#E8F0FA','--text-dim':'#6C84A4' },
+      titleGrad:'linear-gradient(90deg,#FFD27C,#3C78C8,#5C6CC8)',
+      colors:wtc([['#3C78C8','#143C78'],['#FFD27C','#C88C20'],['#7CC8F0','#3C88B8'],['#2C5CB0','#0C2C70'],['#5C6CC8','#2C3C88'],['#8CA0D8','#4C60A0'],['#142C50','#060E20']]) },
+    { id:'winter_frozenthrone', name:'👑 氷の玉座', price:0, gacha:true, event:'winter', animType:'pan', gachaEffect:true, desc:'氷でできた王の席。白銀と蒼の冠が、盤面をゆっくり照らす。ウィンターパスLv.900の報酬。',
+      vars:{ '--bg-deep':'#040a16','--bg-deep2':'#0a1a34','--panel':'#122c54','--panel-light':'#1c4280','--gold':'#E8F4FF','--coral':'#5CB0FF','--mint':'#B8E4FF','--blue':'#3C90F0','--purple':'#8CA8FF','--pink':'#C8DCFF','--lime':'#DCF0FF','--text':'#F8FCFF','--text-dim':'#84A4D0' },
+      titleGrad:'linear-gradient(90deg,#E8F4FF,#5CB0FF,#8CA8FF)',
+      colors:wtc([['#E8F4FF','#A0C8F0'],['#5CB0FF','#1C68C8'],['#B8E4FF','#68B4F0'],['#3C90F0','#1048B0'],['#8CA8FF','#4860D0'],['#FFFFFF','#C8DCF4'],['#1C3C78','#0A1C44']]) },
+    { id:'winter_absolutezero', name:'🥶 絶対零度', price:0, gacha:true, event:'winter', animType:'pan', gachaEffect:true, desc:'すべてが止まる、世界でいちばん冷たい色。★ウィンターパスLv.1000限定★ 1000レベルまでしか手に入らない特別なスキン。',
+      vars:{ '--bg-deep':'#00060f','--bg-deep2':'#021428','--panel':'#05243f','--panel-light':'#0a3a62','--gold':'#CFF8FF','--coral':'#00E0FF','--mint':'#7CFFFF','--blue':'#00B4FF','--purple':'#6C9CFF','--pink':'#A8F0FF','--lime':'#E8FFFF','--text':'#FFFFFF','--text-dim':'#6CB8D0' },
+      titleGrad:'linear-gradient(90deg,#FFFFFF,#00E0FF,#6C9CFF,#FFFFFF)',
+      colors:wtc([['#FFFFFF','#9CE8FF'],['#00E0FF','#0088B8'],['#7CFFFF','#20B8C8'],['#00B4FF','#0060B0'],['#6C9CFF','#2C50C0'],['#CFF8FF','#70C8E0'],['#00A0D8','#004878']]) }
+  ];
+  SKINS.push(...WINTER_SKINS);
+
+  // ===================== ❄ ウィンターガチャ限定スキン 18種(v4.3。ガチャでのみ入手。購入不可) =====================
+  // 色は、色相(h)と彩度(s)から自動で作る(UIの色 13個 + ブロックの色 7個)。レア8 / エピック6 / レジェンド4
+  const WGACHA_SKINS = (()=>{
+    const hsl = (h,s,l)=>`hsl(${((h%360)+360)%360},${Math.max(4,Math.min(100,s))}%,${l}%)`;
+    const OFF = [0, 28, -26, 52, -48, 80, -70];
+    const mk = (id, name, desc, h, s, extra)=> Object.assign({ id, name, price:0, gacha:true, event:'wgacha', desc,
+      vars:{ '--bg-deep':hsl(h,55,5), '--bg-deep2':hsl(h,50,10), '--panel':hsl(h,42,19), '--panel-light':hsl(h,40,27), '--gold':hsl(h,s,86), '--coral':hsl(h+20,s,64),
+             '--mint':hsl(h-20,s,78), '--blue':hsl(h+10,s,66), '--purple':hsl(h+50,s-8,74), '--pink':hsl(h-40,s-10,82), '--lime':hsl(h-30,s,84), '--text':hsl(h,40,96), '--text-dim':hsl(h,22,66) },
+      titleGrad:`linear-gradient(90deg,${hsl(h,s,86)},${hsl(h+20,s,64)},${hsl(h+50,s-8,74)})`,
+      colors: OFF.map(o=>({ bg:`linear-gradient(135deg,${hsl(h+o,s,70)},${hsl(h+o+10,s+5,46)})` })) }, extra||{});
+    const E = { animType:'pan', gachaEffect:true };
+    return [
+      mk('wg_frozenlake', '🧊 凍れる湖', 'すっかり凍った湖面の、澄んだ青。ウィンターガチャ【レア】', 200, 60),
+      mk('wg_birch', '🌲 白樺の森', '雪をかぶった白樺の、やわらかな緑と白。ウィンターガチャ【レア】', 140, 35),
+      mk('wg_snowhare', '🐇 雪うさぎ', 'まっ白な毛なみの、ふわふわした灰青。ウィンターガチャ【レア】', 210, 30),
+      mk('wg_icicle', '🔻 氷柱', '軒先にさがる、とがった透明な青。ウィンターガチャ【レア】', 188, 75),
+      mk('wg_drift', '🌬 吹き溜まり', '風が運んだ雪が、やさしく積もった色。ウィンターガチャ【レア】', 222, 28),
+      mk('wg_starnight', '✨ 星降る夜', '澄んだ冬空に、星がこぼれる藍色。ウィンターガチャ【レア】', 252, 60),
+      mk('wg_dawn', '🌅 冬の朝焼け', '雪原を染める、桃色とオレンジの朝焼け。ウィンターガチャ【レア】', 18, 75),
+      mk('wg_silver', '⚪ 銀世界', '見わたすかぎり、銀色にかがやく雪景色。ウィンターガチャ【レア】', 210, 12),
+      mk('wg_auroraveil', '🌌 オーロラ・ベール', '夜空にたなびく、緑と紫の光のヴェール。ウィンターガチャ【エピック】', 160, 80, E),
+      mk('wg_icepalace', '🏰 氷の宮殿', '氷のかたまりを削りだした、青く光る宮殿。ウィンターガチャ【エピック】', 196, 70, E),
+      mk('wg_snowqueen', '👸 雪の女王', '凍てつく玉座に座る、気高い紫。ウィンターガチャ【エピック】', 272, 60, E),
+      mk('wg_polarwolf', '🐺 極光の狼', 'オーロラの下を駆ける、銀色の狼。ウィンターガチャ【エピック】', 205, 55, E),
+      mk('wg_silverdragon', '🐉 白銀の竜', '吹雪とともに舞い降りる、白銀の竜。ウィンターガチャ【エピック】', 218, 40, E),
+      mk('wg_crystalbloom', '🌸 結晶の花', '氷の中でひらく、淡い桃紫の花。ウィンターガチャ【エピック】', 305, 60, E),
+      mk('wg_permafrost', '🧊 永久凍土', '何千年も溶けない、深く澄んだ蒼。ウィンターガチャ【レジェンド】', 203, 70, E),
+      mk('wg_northwind', '🌬 北風の王', '世界のはてから吹く、鋭い北風の王。ウィンターガチャ【レジェンド】', 226, 55, E),
+      mk('wg_diamondsnow', '💎 ダイヤモンド・スノー', '空気中の氷が、虹色にきらめく朝。ウィンターガチャ【レジェンド】', 190, 30, { animType:'pulse', gachaEffect:true }),
+      mk('wg_hexasanct', '❄ 六花の聖域', '六角形の結晶だけが舞う、静かな聖域。ウィンターガチャ【レジェンド】', 330, 55, E)
+    ];
+  })();
+  SKINS.push(...WGACHA_SKINS);
+
   // ===================== 模様入りスキンを自動生成（既存パレット×パターンの組み合わせ）=====================
   // 通常スキンより高価に設定し、ボードの各ブロックに柄（ストライプ・ドットなど）を重ねて描画する
   (function generatePatternedSkins(){
@@ -1349,7 +1439,7 @@ const PATTERN_LABELS = {
   const sleepMs = (ms)=> new Promise(res=> setTimeout(res, ms));
 
   // 📤 画像1枚をサーバーへ送る。mode='original'(オリジナルのまま・imgBBへ) / 'compressed'(圧縮版・サーバー保存)
-  //    サーバーが再起動中・混み合っていることがあるので、つながらない・502/503/504 のときは、少し待って最大3回までやり直す。
+  //    Renderの無料サーバーは眠っていることがあるので、つながらない・502/503/504 のときは、少し待って最大3回までやり直す。
   //    失敗したとき、error.fallback が true なら「圧縮版でやり直してよい」という意味
   async function uploadImageBlob(kind, blob, onStatus, mode){
     const url = `${API_BASE_URL}/api/img/upload?kind=${kind}&mode=${mode === 'original' ? 'original' : 'compressed'}`;
@@ -1494,7 +1584,7 @@ const PATTERN_LABELS = {
   let playTimeInterval = null;
 
   // モード別ベストスコア
-  let bestScores = { soft:0, baked:0, hard:0, extreme:0 };
+  let bestScores = { soft:0, baked:0, hard:0, extreme:0, items:0 };
 
   const STORAGE_BEST = 'nexus-highscore';
   const STORAGE_BEST_SCORES = 'nexus-bestScores-v1';
@@ -1504,12 +1594,13 @@ const PATTERN_LABELS = {
   const STORAGE_SKINS = 'nexus-skins-v1';
 
   // ===================== ランキング用 =====================
-  const RANKING_MODES = ['soft', 'baked', 'hard', 'extreme', 'tetris', 'timeattack'];
+  const RANKING_MODES = ['soft', 'baked', 'hard', 'extreme', 'items', 'tetris', 'timeattack'];
   const RANKING_MODE_LABELS = {
     soft: '🍮 柔らかい',
     baked: '🍪 焼成',
     hard: '🍬 硬い',
     extreme: '🧊 激硬',
+    items: '🎁 アイテム',
     tetris: '🧱 テトリス',
     timeattack: '⏱ タイムアタック'
   };
@@ -2109,6 +2200,47 @@ function ensurePlayable(){
     return;
 }
 
+
+  // ===================== 🎁 アイテムモード(v4.3) =====================
+  // ・3つのピースのうち1つが、ときどき「アイテム」になる(盤面のどこにでも置ける。出やすさは、盤面が埋まるほど上がる)
+  // ・💣ボム=まわり3×3をこわす / ⚡いなずま=置いたマスの、たて・よこ1列ずつをこわす / 🔄リロール=のこりのピースを入れ替える
+  const ITEM_DEFS = {
+    bomb: { e:'💣', name:'ボム', w:45 }, bolt: { e:'⚡', name:'いなずま', w:35 }, swap: { e:'🔄', name:'リロール', w:20 }
+  };
+  function makeItemPiece(kind){
+    const shape = [[0,0]]; shape.item = kind;
+    return { shape, colorIdx: Math.floor(Math.random()*COLORS.length), used:false, item:kind };
+  }
+  function pickItemKind(){
+    let t = Math.random()*100;
+    for(const k of Object.keys(ITEM_DEFS)){ t -= ITEM_DEFS[k].w; if(t<=0) return k; }
+    return 'bomb';
+  }
+  // アイテムが効くマス([行,列]の一覧)。盤面の外は含めない
+  function itemArea(kind, r0, c0){
+    const out = [];
+    if(kind==='bomb'){ for(let dr=-1;dr<=1;dr++) for(let dc=-1;dc<=1;dc++){ const r=r0+dr,c=c0+dc; if(r>=0&&r<SIZE&&c>=0&&c<SIZE) out.push([r,c]); } }
+    else if(kind==='bolt'){ for(let c=0;c<SIZE;c++) out.push([r0,c]); for(let r=0;r<SIZE;r++) if(r!==r0) out.push([r,c0]); }
+    return out;
+  }
+  function commitItem(piece, baseR, baseC, trayIdx){
+    const kind = piece.shape.item, def = ITEM_DEFS[kind];
+    const targets = itemArea(kind, baseR, baseC).filter(([r,c])=> board[boardIndex(r,c)].filled);
+    tray[trayIdx].used = true;
+    playSound('clear', 3);
+    showComboText(`${def.e} ${def.name}！`);
+    if(kind!=='swap'){ boardWrapEl.classList.remove('shake'); void boardWrapEl.offsetWidth; boardWrapEl.classList.add('shake'); spawnShockRing(); }
+    targets.forEach(([r,c])=>{ const idx=boardIndex(r,c); cellEls[idx].classList.add('clearing'); spawnConfetti(cellEls[idx], 3); });
+    addScore(targets.length*30 + (kind==='swap' ? 0 : 50));
+    dailyStats.piecesPlaced += 1;
+    if(kind==='swap'){ tray.forEach((p,i)=>{ if(!p.used && i!==trayIdx) tray[i] = randomShapeColor(pickShapeForMode(SHAPES)); }); }
+    renderTray();
+    setTimeout(()=>{
+      targets.forEach(([r,c])=>{ const idx=boardIndex(r,c); board[idx] = {filled:false, colorIdx:-1}; cellEls[idx].className='cell'; cellEls[idx].style.background=''; });
+      resolveLines();
+    }, 360);
+  }
+
   function fillTray(){
     let availableShapes = SHAPES;
     if (currentUserId === ADMIN_USER_ID && adminDisabledBlocks.length > 0) {
@@ -2120,6 +2252,7 @@ function ensurePlayable(){
       randomShapeColor(pickShapeForMode(availableShapes)),
       randomShapeColor(pickShapeForMode(availableShapes))
     ];
+    if(currentMode==='items' && Math.random() < 0.3 + boardFullnessRatio()*0.6){ tray[Math.floor(Math.random()*3)] = makeItemPiece(pickItemKind()); }
     ensurePlayable();
     renderTray();
     setTimeout(checkGameOver, 50);
@@ -2150,6 +2283,7 @@ function ensurePlayable(){
             const cd = document.createElement('div');
             cd.className = 'piece-cell' + (filled?'':' empty');
             if(filled) cd.style.background = COLORS[piece.colorIdx].bg;
+            if(filled && piece.item){ cd.textContent = ITEM_DEFS[piece.item].e; cd.classList.add('item-cell'); }
             grid.appendChild(cd);
           }
         }
@@ -2161,6 +2295,7 @@ function ensurePlayable(){
   }
 
   function canPlaceAt(shape, baseR, baseC){
+    if(shape.item){ const r = baseR+shape[0][0], c = baseC+shape[0][1]; return r>=0 && r<SIZE && c>=0 && c<SIZE; }     // アイテムは、盤面のどこにでも置ける
     for(const [dr,dc] of shape){
       const r = baseR+dr, c = baseC+dc;
       if(r<0||r>=SIZE||c<0||c>=SIZE) return false;
@@ -2212,6 +2347,7 @@ function ensurePlayable(){
         const gd = document.createElement('div');
         gd.className = 'ghost-cell' + (filled?'':' empty');
         if(filled) gd.style.background = COLORS[piece.colorIdx].bg;
+        if(filled && piece.item){ gd.textContent = ITEM_DEFS[piece.item].e; gd.classList.add('item-cell'); }
         ghostEl.appendChild(gd);
       }
     }
@@ -2235,8 +2371,8 @@ function ensurePlayable(){
     const baseC = Math.round(relX / cs), baseR = Math.round(relY / cs);
     const valid = canPlaceAt(dragState.piece.shape, baseR, baseC);
     clearPreview();
-    dragState.piece.shape.forEach(([dr,dc])=>{
-      const r=baseR+dr, c=baseC+dc;
+    const pv = dragState.piece.shape.item ? itemArea(dragState.piece.shape.item, baseR, baseC) : dragState.piece.shape.map(([dr,dc])=>[baseR+dr, baseC+dc]);
+    pv.forEach(([r,c])=>{
       if(r>=0&&r<SIZE&&c>=0&&c<SIZE) cellEls[boardIndex(r,c)].classList.add(valid?'preview-ok':'preview-bad');
     });
     dragState.lastValid = valid; dragState.lastR = baseR; dragState.lastC = baseC;
@@ -2257,6 +2393,7 @@ function ensurePlayable(){
   }
 
   function commitPlacement(piece, baseR, baseC, trayIdx){
+    if(piece.shape.item) return commitItem(piece, baseR, baseC, trayIdx);
     piece.shape.forEach(([dr,dc])=>{
       const r=baseR+dr, c=baseC+dc, idx = boardIndex(r,c);
       board[idx] = {filled:true, colorIdx:piece.colorIdx};
@@ -2456,7 +2593,7 @@ function ensurePlayable(){
     syncBestScore();
   }
 
-  function isRegularMode(m){ return m==='soft' || m==='baked' || m==='hard' || m==='extreme'; }
+  function isRegularMode(m){ return m==='soft' || m==='baked' || m==='hard' || m==='extreme' || m==='items'; }
 
   function updateScoreUI(){
     const curScore = parseInt(scoreValEl.textContent,10) || 0;
@@ -2464,7 +2601,7 @@ function ensurePlayable(){
     if(weeklyChallengeActive) return; // 週替わりチャレンジ中は通常のベスト表示を更新しない
     const curBest = parseInt(bestValEl.textContent,10) || 0;
     if(isRegularMode(currentMode)){
-      const maxBest = Math.max(bestScores.soft, bestScores.baked, bestScores.hard, bestScores.extreme);
+      const maxBest = Math.max(bestScores.soft, bestScores.baked, bestScores.hard, bestScores.extreme, bestScores.items||0);
       if (maxBest > best) {
         best = maxBest;
         saveBestScores();
@@ -2483,6 +2620,7 @@ function ensurePlayable(){
     {v:1e15,s:'Q'},{v:1e12,s:'T'},{v:1e9,s:'B'},{v:1e6,s:'M'},{v:1e3,s:'K'}
   ];
   function formatNumber(n){
+    if(window.NXBig){ const cx = window.NXBig.compact(n); if(cx) return cx; }     // v4.3: 15桁を超える数は、正確な桁から短く表記
     n = Number(n) || 0;
     const sign = n < 0 ? '-' : '';
     const abs = Math.abs(n);
@@ -2516,7 +2654,7 @@ function ensurePlayable(){
   }
 
   function awardGameEndCoins(){
-    const earned = Math.floor((score/500) * coinMultiplier());
+    const earned = Math.floor((score/500) * coinMultiplier() * (window.NXBoost ? window.NXBoost.coin() : 1));      // ⏱ コインブースト(永久2倍・ブースト券)
     if(earned>0){ coins += earned; updateCoinUI(); floatCoin(earned); }
     return earned;
   }
@@ -2531,14 +2669,14 @@ function ensurePlayable(){
       }
     }catch(err){}
     // 全体ベストは最大値
-    best = Math.max(bestScores.soft, bestScores.baked, bestScores.hard, bestScores.extreme);
+    best = Math.max(bestScores.soft, bestScores.baked, bestScores.hard, bestScores.extreme, bestScores.items||0);
     bestValEl.textContent = best;
     tetrisBest = bestScores.tetris || 0;
   }
   async function saveBestScores(){
     try{ await appStorage.set(STORAGE_BEST_SCORES, JSON.stringify(bestScores), false); }catch(err){}
     // 全体ベストも保存（互換性のため）
-    const overall = Math.max(bestScores.soft, bestScores.baked, bestScores.hard, bestScores.extreme);
+    const overall = Math.max(bestScores.soft, bestScores.baked, bestScores.hard, bestScores.extreme, bestScores.items||0);
     await saveBest(overall);
   }
   async function loadBest(){
@@ -2908,7 +3046,7 @@ function issueNewQuest(excludePoolIds){
   }
 
   async function performDataReset(){
-    bestScores = { soft:0, baked:0, hard:0, extreme:0, tetris:0, timeattack:0 };
+    bestScores = { soft:0, baked:0, hard:0, extreme:0, items:0, tetris:0, timeattack:0 };
     best = 0; tetrisBest = 0;
     dailyStats = { ...DAILY_STATS_DEFAULT };
     questsCompletedCount = 0; activeQuests = [];
@@ -3039,6 +3177,7 @@ const titleEl = document.querySelector('.title');
         <div class="mode-card ${selected?'selected':''}" data-mode="${key}">
           <div class="mode-card-head"><span class="mode-emoji">${m.emoji}</span><span>${m.label}</span>
             <span class="coin-tag">🪙×${MODE_COIN_MULT[key]}</span></div>
+          ${m.desc ? `<div class="sub" style="margin-top:4px;font-size:11px;">${m.desc}</div>` : ''}
         </div>`;
     });
     const tetrisSelected = pendingMode === 'tetris';
@@ -3127,7 +3266,7 @@ const titleEl = document.querySelector('.title');
       <button class="tab-btn sfilter-btn ${skinFilter==='plain'?'active':''}" data-sfilter="plain">無地</button>
       <button class="tab-btn sfilter-btn ${skinFilter==='pattern'?'active':''}" data-sfilter="pattern">🎨 柄物</button>
       <button class="tab-btn sfilter-btn ${skinFilter==='gacha'?'active':''}" data-sfilter="gacha">🎰 ガチャ限定</button>
-      <button class="tab-btn sfilter-btn ${skinFilter==='event'?'active':''}" data-sfilter="event">🎃 イベント限定</button>
+      <button class="tab-btn sfilter-btn ${skinFilter==='event'?'active':''}" data-sfilter="event">🎃❄ イベント・パス限定</button>
     </div>`;
     // ガチャ限定スキンは通常ショップの「すべて/無地/柄物」には出さず、専用フィルタでのみ表示する(コインでの購入は不可)
     const list = SKINS.filter(s => {
@@ -3140,23 +3279,23 @@ const titleEl = document.querySelector('.title');
       html += `<div class="empty-hint">まだガチャ限定スキンを持っていません。🎰ガチャで手に入れよう！</div>`;
     }
     if(skinFilter==='event' && list.every(s=>!ownedSkins.includes(s.id))){
-      html += `<div class="empty-hint">まだイベント限定スキンを持っていません。🎃イベント開催中に手に入れよう！</div>`;
+      html += `<div class="empty-hint">まだイベント・パス限定スキンを持っていません。🎃イベントや❄ウィンターパスで手に入れよう！</div>`;
     }
     list.forEach(skin=>{
       const owned = ownedSkins.includes(skin.id);
       const equipped = equippedSkin === skin.id;
       const canBuy = !owned && !skin.gacha && coins >= skin.price;
-      let btnLabel = equipped ? '装備中' : owned ? '装備する' : (skin.gacha ? (skin.event ? '🎃イベント限定' : '🎰ガチャ限定') : (skin.price===0 ? '入手する' : (canBuy ? '購入する' : 'コインが足りません')));
+      let btnLabel = equipped ? '装備中' : owned ? '装備する' : (skin.gacha ? (skin.event==='winter' ? '❄パス限定' : skin.event==='wgacha' ? '❄ガチャ限定' : skin.event ? '🎃イベント限定' : '🎰ガチャ限定') : (skin.price===0 ? '入手する' : (canBuy ? '購入する' : 'コインが足りません')));
       let btnAction = equipped ? '' : owned ? 'equip' : (skin.gacha ? '' : 'buy');
       const swatchColors = buildPatternedColorsForPreview(skin.colors, skin.pattern);
       if(skin.gacha && !owned) return; // 未入手のガチャ限定スキンはカードごと非表示(ガチャフィルタでは「持っていない」ことが分かればよい)
       html += `
         <div class="quest-item">
-          <div class="qtitle">${skin.name}${equipped?' ✅':''}${skin.pattern?' <span class="coin-tag">柄物</span>':''}${skin.event?' <span class="coin-tag">🎃イベント限定</span>':(skin.gacha?' <span class="coin-tag">🎰限定</span>':'')}${skin.animType?' <span class="coin-tag">✨アニメーション</span>':''}</div>
+          <div class="qtitle">${skin.name}${equipped?' ✅':''}${skin.pattern?' <span class="coin-tag">柄物</span>':''}${skin.event==='winter'?' <span class="coin-tag">❄ウィンターパス限定</span>':skin.event==='wgacha'?' <span class="coin-tag">❄ウィンターガチャ限定</span>':skin.event?' <span class="coin-tag">🎃イベント限定</span>':(skin.gacha?' <span class="coin-tag">🎰限定</span>':'')}${skin.animType?' <span class="coin-tag">✨アニメーション</span>':''}</div>
           <div class="sub" style="margin:2px 0 8px;">${skin.desc}</div>
           <div class="skin-swatches">${swatchColors.map(c=>`<span class="swatch" style="background:${c.bg}"></span>`).join('')}</div>
           <div class="quest-foot" style="margin-top:8px;">
-            <span>${skin.event ? '🎃イベント限定' : skin.gacha ? '🎰ガチャ限定' : (skin.price===0 ? '無料' : `🪙${formatNumber(skin.price)}`)}</span>
+            <span>${skin.event==='winter' ? '❄ウィンターパス限定' : skin.event==='wgacha' ? '❄ウィンターガチャ限定' : skin.event ? '🎃イベント限定' : skin.gacha ? '🎰ガチャ限定' : (skin.price===0 ? '無料' : `🪙${formatNumber(skin.price)}`)}</span>
             <button class="claim-btn" data-skin="${skin.id}" data-action="${btnAction}" ${(equipped || (!owned && (!canBuy && !skin.gacha)) || (skin.gacha && !owned))?'disabled':''}>${btnLabel}</button>
           </div>
         </div>`;
@@ -3530,6 +3669,7 @@ function ensureBgmGainNode(){
     grantBattlePassXp(sessionScoreForXp);
     sessionScoreForXp = 0;
     reportEventGame({ mode: currentMode, score: score, duel: !!currentDuelId });
+    try{ if(window.CBV43) window.CBV43.onMainEnd({ mode: currentMode, score: score }); }catch(e){}
 
     if(weeklyChallengeActive){
       weeklyChallengeActive = false;
@@ -3651,7 +3791,7 @@ restartBtn.addEventListener('click', ()=>{
     currentDisplayName = ''; currentIcon = ''; currentLv = null;
     clearAuthSession(oldToken);
     // データ初期化
-    bestScores = { soft:0, baked:0, hard:0, extreme:0 };
+    bestScores = { soft:0, baked:0, hard:0, extreme:0, items:0 };
     best = 0;
     coins = 0;
     ownedSkins = ['default'];
@@ -3949,7 +4089,7 @@ restartBtn.addEventListener('click', ()=>{
         authToken = data.token; currentUserId = data.id; currentDisplayName = data.displayName || ''; currentIcon = data.icon || ''; currentLv = data.lv || null;
         await saveAuthSession(authToken, currentUserId);
         // 新規登録時はデフォルトデータ
-        bestScores = { soft:0, baked:0, hard:0, extreme:0 };
+        bestScores = { soft:0, baked:0, hard:0, extreme:0, items:0 };
         coins = 0;
         ownedSkins = ['default'];
         equippedSkin = 'default';
@@ -4035,7 +4175,7 @@ restartBtn.addEventListener('click', ()=>{
           tetrisBest = bestScores.tetris || 0;
           saveBestScores();
           if(isRegularMode(currentMode)){
-            best = Math.max(bestScores.soft, bestScores.baked, bestScores.hard, bestScores.extreme);
+            best = Math.max(bestScores.soft, bestScores.baked, bestScores.hard, bestScores.extreme, bestScores.items||0);
           }
         }
         if(data.coins !== undefined){
@@ -4071,7 +4211,7 @@ restartBtn.addEventListener('click', ()=>{
     if (currentMode === 'tetris') {
       bestValEl.textContent = tetrisBest;
     } else {
-      best = Math.max(bestScores.soft, bestScores.baked, bestScores.hard, bestScores.extreme);
+      best = Math.max(bestScores.soft, bestScores.baked, bestScores.hard, bestScores.extreme, bestScores.items||0);
       bestValEl.textContent = best;
     }
     saveBestScores();
@@ -4178,7 +4318,7 @@ restartBtn.addEventListener('click', ()=>{
           bestScores[mode] = scoreVal;
           if (mode === 'tetris') tetrisBest = scoreVal;
           if (isRegularMode(mode)) {
-            best = Math.max(bestScores.soft, bestScores.baked, bestScores.hard, bestScores.extreme);
+            best = Math.max(bestScores.soft, bestScores.baked, bestScores.hard, bestScores.extreme, bestScores.items||0);
             bestValEl.textContent = best;
           } else if (currentMode === mode) {
             animateNumberTo(bestValEl, scoreVal);
@@ -5921,8 +6061,9 @@ function tetrisTriggerGameOver(){
     stopTetrisClock();
     playSound('gameover');
     grantBattlePassXp(tetrisScore);
+    try{ if(window.CBV43) window.CBV43.onMainEnd({ mode: 'tetris-' + tetrisRunMode, score: tetrisScore }); }catch(e){}
     // スプリントは「クリアしたとき」だけコイン報酬(失敗時は無し)
-    const earned = (tetrisRunMode==='sprint') ? 0 : Math.max(0, Math.floor(tetrisScore/40));
+    const earned = (tetrisRunMode==='sprint') ? 0 : Math.max(0, Math.floor(tetrisScore/40 * (window.NXBoost ? window.NXBoost.coin() : 1)));
     if(earned>0){
       coins += earned;
       updateCoinUI();
@@ -5946,13 +6087,14 @@ function tetrisTriggerGameOver(){
     tetrisStopLoop();
     stopTetrisClock();
     grantBattlePassXp(tetrisScore);
+    try{ if(window.CBV43) window.CBV43.onMainEnd({ mode: 'tetris-' + tetrisRunMode, score: tetrisScore }); }catch(e){}
     let earned;
     if(kind==='sprint'){
       const ms = performance.now() - tetrisClockStart;
       // 速いほど多い: 基本300 + 60秒より速い分は1秒あたり+10(最大+500)
       earned = 300 + Math.max(0, Math.min(500, Math.round((60000 - ms)/1000) * 10));
     } else {
-      earned = Math.max(0, Math.floor(tetrisScore/40));
+      earned = Math.max(0, Math.floor(tetrisScore/40 * (window.NXBoost ? window.NXBoost.coin() : 1)));
     }
     if(earned>0){ coins += earned; updateCoinUI(); tetrisFloatCoin(earned); }
     playSound('coin');
@@ -7029,6 +7171,35 @@ function renderOtherGamesModal(){
 
   // ===================== 更新履歴 / バージョン表示 =====================
   const CHANGELOG = [
+    { version:'4.3.0', date:'2026-11-04', items:[
+      '❄ バトルパスが「ウィンターパス」に生まれ変わりました。全員のレベルをリセットして、雪と氷がテーマの新シーズンがスタート',
+      '📈 レベルが上がるほど、次のレベルに必要なXPが増える方式に。報酬は25レベルで1周して、100レベルごとにコインがアップ(最大10倍)',
+      '🎁 1000レベルまで続く特別報酬を追加: 冬の新スキン12種・勝利演出・レベルアップ演出・テーマ・称号。「🥶絶対零度」は1000レベル限定',
+      '🔢 コイン・XP・スコアなど、数字の上限をなくしました。どんなに大きな数でもエラーにならず、短く読みやすく表示します',
+      '🏠 メニューが1画面に収まるように。よく使う機能を大きなボタンにして、ほかは「すべて」から探せます',
+      '🏆 実績センターを新設。隠し実績つきで、獲得すると画面の上に通知が出ます',
+      '👤 プロフィール画面・📦 コレクション・📊 プレイ統計・🔥 連続プレイ記録を追加',
+      '🧱 ミニゲーム「アイスブロック崩し」をリニューアル。アイテム(マルチボール・レーザー・ファイアなど)・コンボ・かたいブロック・💣ブロック・ステージ制で、ぐっと爽快に',
+      '🎁 ブロックパズルに「アイテムモード」を追加。ボム💣・いなずま⚡・リロール🔄を使って、あそびの幅が広がります',
+      '🧱 テトリスとブロックパズルのブロックを、角丸で立体的な見た目に',
+      '🕹 ミニゲームを13本追加(全43本)。雪玉シューター・ペンギンジャンプ・そりレース・つり・スロット・ナンバードロップ・ハノイのとう ほか',
+      '♾ ミニゲームの記録の制限をなくしました(迷路の最低3秒など)。時間のゲームはミリ秒まで正確に記録されます',
+      '🏅 ミニゲームごとの「マスタリー」を追加。遊ぶほどランクアップして、コインとXPがもらえます',
+      '❄ 「ウィンターガチャ」を追加。冬のスキン18種(レア・エピック・レジェンド)。天井・10連保証あり、確率は画面に表示',
+      '⏱ ウィンターパスの報酬に、経験値・コイン・イベント通貨の「○倍ブースト券」を追加。使うと、その時間だけ増えます',
+      '💎 プレミアムコインとショップを追加(永久コイン2倍・ブースト券など)。とても入手困難なコインで、限定モード「ブリザード・ラッシュ」で超低確率で手に入ります',
+      '🕹 ミニゲームの選択画面を刷新: 検索・カテゴリ・お気に入り・最近遊んだゲーム・ランダム・おすすめ・★評価・遊び方',
+      '🏅 ミニゲームのランキングを、ふつうのランキングと同じ見やすさに。ゲームを切り替えても、横スクロールが左に戻りません',
+      '🎨 テーマ切り替え(ノーマル / ダーク / レトロ / ウィンター)・勝利演出・レベルアップ演出を選べるように',
+      '✨ アニメーションを改善',
+      '💾 お気に入り・評価・遊んだ履歴などをアカウントに自動保存(別の端末でも引き継ぎ、3世代のバックアップつき)',
+      '🏷 称号を追加(遊んだ回数・連続日数・ミニゲーム制覇・実績・ウィンターパスの高レベル)',
+      '🎃 ハロウィンイベントが終了しました(報酬の受け取りと交換所は11/6まで)。ミニゲームは冬の通常版になりました',
+      '🎄 12月のイベントは準備中です'
+    ]},
+    { version:'4.2.0', date:'2026-10-27', items:[
+      '🕹 ミニゲームの記録の制限を、すべてなくしました(どのゲームも、上限なし)'
+    ]},
     { version:'4.1.0', date:'2026-10-27', items:[
       '🖼 iPadなどで画像が表示されないときの対策: 直接読めない画像は、自動でサーバー経由でやり直します',
       '🔐 HWID(この端末の登録)を見直し: ログイン/新規登録でこの端末とアカウントが紐づき、ログアウトで外れます。ページを開くたびにHWIDを確認し、紐づいたアカウントがあればそのままログイン、なければゲストになります。1つの端末に複数のアカウントが紐づいていたら、いちばん新しくログインしたものにそろえます',
@@ -7333,6 +7504,7 @@ function renderOtherGamesModal(){
     const on = hwThemeOn();
     const was = document.body.classList.contains('hw');
     document.body.classList.toggle('hw', on);
+    document.body.classList.toggle('winter', !on && eventPhaseNow()!=='active');      // v4.3: ハロウィンが終わったら、メニューは冬仕様
     document.body.classList.toggle('reduce-motion', !!uiPrefs.reduceMotion);
     if(on !== was && typeof applySkin === 'function' && equippedSkin){ try{ applySkin(equippedSkin); }catch(e){} }
   }
@@ -7909,8 +8081,47 @@ function renderOtherGamesModal(){
     setTimeout(()=>document.getElementById('titleScreen').classList.remove('lobby-in'), 1400);
   })();
 
+  // ===================== 🤖 AI自動プレイ用のブリッジ(v4.3。管理者専用の機能が、メインのゲームを読み・操作するための窓口) =====================
+  // 人間と同じルールで遊ぶため、操作は「置く・動かす・回す」だけ。スコアや盤面そのものは書き換えない
+  window.CBGame = {
+    mode(){ return currentMode; },
+    inGame(){ return titleScreenEl.classList.contains('hidden') && !modalOverlay.classList.contains('show') && !document.body.classList.contains('mg-open'); },
+    overOpen(){ return overlayEl.classList.contains('show'); },
+    restart(){ if(overlayEl.classList.contains('show')) restartBtn.click(); },
+    puzzle: {
+      active(){ return currentMode!=='tetris' && !dragState && !overlayEl.classList.contains('show') && Array.isArray(tray); },
+      size(){ return SIZE; },
+      cells(){ return board.map(c=>!!c.filled); },
+      tray(){ return tray.map(p=>({ shape:p.shape, used:!!p.used, item:p.item||null })); },
+      place(i, r, c){
+        const p = tray[i];
+        if(!p || p.used || dragState || overlayEl.classList.contains('show') || !canPlaceAt(p.shape, r, c)) return false;
+        commitPlacement(p, r, c, i); return true;
+      }
+    },
+    tetris: {
+      active(){ return currentMode==='tetris' && tetrisActive && !tetrisGameOver && !!tetrisPiece && !overlayEl.classList.contains('show'); },
+      state(){ return { grid: tetrisGrid, piece: tetrisPiece, next: tetrisNextType, hold: tetrisHoldType, holdUsed: tetrisHoldUsed,
+                        rows: TETRIS_ROWS, cols: TETRIS_COLS, level: tetrisLevel, runMode: tetrisRunMode, vs: tetrisVsMode, minos: TETROMINOES, collides: tetrisCollides }; },
+      collides: tetrisCollides, move: tetrisMove, rotate: tetrisRotate, hard: tetrisHardDrop, soft: tetrisSoftDrop, hold: tetrisHoldSwap
+    }
+  };
+
   // ===================== 🕹 ミニゲーム(minigames.js)に公開する窓口 =====================
   window.CB = {
+    // --- v4.3: 新しい画面(v43.js)が使う窓口 ---
+    skinsInfo(){ return { list: SKINS.map(s=>({ id:s.id, name:s.name, price:s.price, gacha:!!s.gacha, event:s.event||null, colors:(s.colors||[]).slice(0,5).map(c=>c.bg), pattern:s.pattern||null })), owned: ownedSkins.slice(), equipped: equippedSkin }; },
+    setOwnedSkins(list){ if(Array.isArray(list)){ ownedSkins = list; saveSkinsData(); } },
+    equipSkin(id){ equipSkin(id); },
+    refreshFromServer(){ try{ return syncFromServer(); }catch(e){} },
+    modal(){ return { el: modalContent, overlay: modalOverlay }; },
+    openRecordsOld(){ renderRecordsModal(); modalOverlay.classList.add('show'); },
+    openSettings(){ renderAppSettingsModal(); modalOverlay.classList.add('show'); },
+    openGacha(){ openGachaModal(); },
+    openQuests(){ const b = document.getElementById('questBtn'); if(b) b.click(); },
+    showTitle: showTitleScreen,
+    reduceMotion(){ return motionOff(); },
+    setCoinsExact(n){ coins = Number(n) || 0; updateCoinUI(); },
     addCoins(n){ coins += n; updateCoinUI(); },
     report: reportEventGame,                       // 🎃 イベントのキャンディ・ミッション
     xp: grantBattlePassXp,                         // バトルパスXP
@@ -7944,7 +8155,7 @@ function renderOtherGamesModal(){
   };
 
   // ===================== 💤 スリープ対策 =====================
-  // ① サーバーが再起動直後などで眠たい状態でも、ページを開いた瞬間に起こしておく。開いている間も定期的に叩く。
+  // ① サーバー(Render無料枠)が寝ていても、ページを開いた瞬間に起こしておく。開いている間も定期的に叩く。
   function pingServer(){
     fetch(`${API_BASE_URL}/healthz`, { cache:'no-store' }).catch(()=>{});
   }

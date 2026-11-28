@@ -4,33 +4,32 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>NEXUS by vortx</title>
-<meta name="app-version" content="2026.10.30-1">
+<meta name="app-version" content="2026.11.04-1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Nunito:wght@400;600;700;800&family=Shippori+Mincho+B1:wght@600;800&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
 <meta name="theme-color" content="#0a0613">
-<meta name="description" content="NEXUS — パズル・テトリス・ハロウィンイベント(by vortx)">
+<meta name="description" content="NEXUS — パズル・テトリス・ミニゲーム・ウィンターパス(by vortx)">
 <meta property="og:title" content="NEXUS by vortx">
-<meta property="og:description" content="パズル・テトリス・ハロウィンイベント開催中！">
+<meta property="og:description" content="パズル・テトリス・ミニゲーム・ウィンターパス！">
 <meta property="og:image" content="icons/og-image.png">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="loading.css?v=4.1.4">
-<link rel="stylesheet" href="styles.css?v=4.1.4">
-<link rel="stylesheet" href="theme.css?v=4.1.4">
-<link rel="stylesheet" href="layout.css?v=4.1.4">
-<link rel="stylesheet" href="anim.css?v=4.1.4">
-<link rel="stylesheet" href="minigames.css?v=4.1.4">
-<link rel="stylesheet" href="minigames3.css?v=4.1.4">
-<link rel="stylesheet" href="minigames4.css?v=4.1.4">
-<link rel="stylesheet" href="raid.css?v=4.1.4">
-<link rel="stylesheet" href="gachafx.css?v=4.1.4">
-<link rel="stylesheet" href="gifts.css?v=4.1.4">
-<link rel="stylesheet" href="social.css?v=4.1.4">
-<link rel="stylesheet" href="titles.css?v=4.1.4">
-<link rel="stylesheet" href="chatui.css?v=4.1.4">
-<link rel="stylesheet" href="menumedia.css?v=4.1.4">
+<link rel="stylesheet" href="loading.css?v=4.3.0">
+<link rel="stylesheet" href="styles.css?v=4.3.0">
+<link rel="stylesheet" href="theme.css?v=4.3.0">
+<link rel="stylesheet" href="layout.css?v=4.3.0">
+<link rel="stylesheet" href="anim.css?v=4.3.0">
+<link rel="stylesheet" href="minigames.css?v=4.3.0">
+<link rel="stylesheet" href="raid.css?v=4.3.0">
+<link rel="stylesheet" href="gachafx.css?v=4.3.0">
+<link rel="stylesheet" href="gifts.css?v=4.3.0">
+<link rel="stylesheet" href="social.css?v=4.3.0">
+<link rel="stylesheet" href="titles.css?v=4.3.0">
+<link rel="stylesheet" href="chatui.css?v=4.3.0">
+<link rel="stylesheet" href="menumedia.css?v=4.3.0">
+<link rel="stylesheet" href="v43.css?v=4.3.0">
 </head>
 <body>
 <!-- ✨ ロード画面: ページを開いた瞬間に出て、準備ができたら消える(script.js の start() が CBLoading を操作する) -->
@@ -62,14 +61,14 @@
   var t0 = Date.now(), cur = 0, target = 6, finished = false, warned = false;
   // ハロウィン期間(日本時間 10/17〜11/8 の目安)は、夜バージョンに
   try{ var j = new Date(Date.now() + 9*3600*1000), md = (j.getUTCMonth()+1)*100 + j.getUTCDate();
-       if(j.getUTCFullYear() === 2026 && md >= 1017 && md < 1108){ L.classList.add('bl-hw'); $('blCore').textContent = '🎃'; } }catch(e){}
+       if(j.getUTCFullYear() === 2026 && md >= 1017 && md < 1104){ L.classList.add('bl-hw'); $('blCore').textContent = '🎃'; } }catch(e){}
   // 星とお菓子(位置はランダム)
   var st = '', fl = '', candy = L.classList.contains('bl-hw') ? ['🎃','🍬','🦇','👻','🍭'] : ['🍬','🍭','🍩','🍪','⭐','🍫'];
   for(var i=0;i<26;i++) st += '<i style="left:'+(Math.random()*100).toFixed(1)+'%;top:'+(Math.random()*100).toFixed(1)+'%;animation-delay:'+(Math.random()*3.2).toFixed(2)+'s;animation-duration:'+(2.4+Math.random()*2.4).toFixed(1)+'s"></i>';
   for(var k=0;k<9;k++) fl += '<span style="left:'+(4+Math.random()*92).toFixed(1)+'%;font-size:'+(16+Math.random()*16).toFixed(0)+'px;animation-duration:'+(9+Math.random()*8).toFixed(1)+'s;animation-delay:'+(-Math.random()*12).toFixed(1)+'s;--dx:'+((Math.random()*80-40)).toFixed(0)+'px;--rot:'+((Math.random()*420-210)).toFixed(0)+'deg">'+candy[k%candy.length]+'</span>';
   $('blStars').innerHTML = st; $('blFloat').innerHTML = fl;
   // ヒント(2.8秒ごとに切り替え)
-  var tips = ['同じ色をそろえてブロックを消そう。連鎖(コンボ)するほど高得点!','ミニゲームを遊ぶと、コインとバトルパスのXPがもらえます','ガチャは10連だと一気に引けます。無料チケットが先に使われます','フレンドと「対決」して、スコアで勝負できます','毎日のクエストをこなして、コインを貯めよう','集めた「称号」は、名前の横に飾れます','投票では、みんなの意見がリアルタイムで見られます','バトルパスの報酬は、10レベルごとにループします'];
+  var tips = ['同じ色をそろえてブロックを消そう。連鎖(コンボ)するほど高得点!','ミニゲームを遊ぶと、コインとバトルパスのXPがもらえます','ガチャは10連だと一気に引けます。無料チケットが先に使われます','フレンドと「対決」して、スコアで勝負できます','毎日のクエストをこなして、コインを貯めよう','集めた「称号」は、名前の横に飾れます','投票では、みんなの意見がリアルタイムで見られます','ウィンターパスは、レベルが上がるほど必要XPが増えます。1000レベルまで特別報酬が続きます','ミニゲームは、★でお気に入り登録しておくと、すぐ遊べます'];
   var ti = Math.floor(Math.random()*tips.length), tipEl = $('blTip');
   function tip(){ $('blTipText').textContent = tips[ti % tips.length]; ti++; }
   tip();
@@ -135,43 +134,37 @@
       <button class="lobby-wide" id="titleWeeklyBtn" type="button"><span class="lw-ic">🎲</span><span>週替わり</span></button>
     </div>
 
-    <!-- 機能は3つの区分にまとめています(☰メニューも同じ区分) -->
-    <div class="lobby-sec">
-      <div class="lobby-sec-h"><span>🎮 あそぶ</span></div>
-      <div class="lobby-grid cols3">
-        <button class="lobby-tile compact" id="titleMiniBtn" type="button"><span class="lt-new">NEW</span><span class="lt-ic">🕹</span><span class="lt-name">ミニゲーム</span></button>
-        <button class="lobby-tile compact" id="titleOtherGamesBtn" type="button"><span class="lt-ic">🎮</span><span class="lt-name">別のゲーム</span></button>
-        <button class="lobby-tile compact" type="button" data-proxy="questBtn"><span class="lt-ic">📋</span><span class="lt-name">クエスト</span></button>
-      </div>
+    <!-- v4.3: 1画面に収まるドック(よく使う8個 + すべて)。残りの機能は「すべて」(☰メニュー)から。元のボタンは動きのために隠して残しています -->
+    <div class="lobby-dock" id="lobbyDock">
+      <button class="dock-tile" type="button" data-proxy="titleMiniBtn"><span class="lt-new">NEW</span><span class="lt-ic">🕹</span><span class="lt-name">ミニゲーム</span></button>
+      <button class="dock-tile" type="button" data-proxy="titleBattlePassBtn"><span class="lt-badge" id="dockBpBadge"></span><span class="lt-ic">❄</span><span class="lt-name">ウィンターパス</span></button>
+      <button class="dock-tile" type="button" data-proxy="titleGachaBtn"><span class="lt-ic">🎰</span><span class="lt-name">ガチャ</span></button>
+      <button class="dock-tile" type="button" data-v43="achievements"><span class="lt-badge" id="dockAchBadge"></span><span class="lt-ic">🏆</span><span class="lt-name">実績</span></button>
+      <button class="dock-tile" type="button" data-v43="profile"><span class="lt-ic">👤</span><span class="lt-name">プロフィール</span></button>
+      <button class="dock-tile" type="button" data-proxy="rankingBtn"><span class="lt-ic">🏅</span><span class="lt-name">ランキング</span></button>
+      <button class="dock-tile" type="button" data-proxy="chatBtn"><span class="lt-badge" id="dockChatBadge"></span><span class="lt-ic">💬</span><span class="lt-name">チャット</span></button>
+      <button class="dock-tile more" type="button" data-v43="more"><span class="lt-ic">⋯</span><span class="lt-name">すべて</span></button>
     </div>
-    <div class="lobby-sec">
-      <div class="lobby-sec-h"><span>🎁 あつめる</span></div>
-      <div class="lobby-grid cols4">
-        <button class="lobby-tile compact" id="titleGachaBtn" type="button"><span class="lt-ic">🎰</span><span class="lt-name">ガチャ</span></button>
-        <button class="lobby-tile compact" id="titleBattlePassBtn" type="button"><span class="lt-ic">🎫</span><span class="lt-name">バトルパス</span></button>
-        <button class="lobby-tile compact" id="titleRecordsBtn" type="button"><span class="lt-ic">🏆</span><span class="lt-name">記録・実績</span></button>
-        <button class="lobby-tile compact" id="titleTitlesBtn" type="button"><span class="lt-ic">🏷</span><span class="lt-name">称号</span></button>
-      </div>
-    </div>
-    <div class="lobby-sec">
-      <div class="lobby-sec-h"><span>👥 みんなと</span></div>
-      <div class="lobby-grid cols4">
-        <button class="lobby-tile compact" type="button" data-proxy="friendsBtn"><span class="lt-badge" id="lobbyFriendsBadge"></span><span class="lt-ic">👥</span><span class="lt-name">フレンド</span></button>
-        <button class="lobby-tile compact" type="button" data-proxy="chatBtn"><span class="lt-badge" id="lobbyChatBadge"></span><span class="lt-ic">💬</span><span class="lt-name">チャット</span></button>
-        <button class="lobby-tile compact" type="button" data-proxy="rankingBtn"><span class="lt-ic">🏅</span><span class="lt-name">ランキング</span></button>
-        <button class="lobby-tile compact" id="titlePollBtn" type="button"><span class="lt-badge" id="lobbyPollBadge"></span><span class="lt-ic">🗳</span><span class="lt-name">投票</span></button>
-      </div>
+    <div class="lobby-legacy" aria-hidden="true">
+      <button id="titleMiniBtn" type="button"></button>
+      <button id="titleOtherGamesBtn" type="button"></button>
+      <button id="titleGachaBtn" type="button"></button>
+      <button id="titleBattlePassBtn" type="button"></button>
+      <button id="titleRecordsBtn" type="button"></button>
+      <button id="titleTitlesBtn" type="button"></button>
+      <button id="titlePollBtn" type="button"><span id="lobbyPollBadge"></span></button>
+      <span id="lobbyFriendsBadge"></span><span id="lobbyChatBadge"></span>
     </div>
 
     <div class="title-version-row">
-      <span>Ver. 3.7.0</span>
+      <span>Ver. 4.3.0</span>
       <button id="titleSettingsBtn" type="button">⚙ 設定</button>
       <button id="titleChangelogBtn" type="button">📢 更新履歴</button>
     </div>
   </div>
 </div>
 
-<div id="versionBadge">Ver. 3.7.0</div>
+<div id="versionBadge">Ver. 4.3.0</div>
 <div id="changelogPanel"></div>
 <div id="eventCountdownBadge" style="display:none;"><span id="eventCountdownText">⏰ --:--:--</span></div>
 
@@ -200,14 +193,24 @@
           <div class="icon-btn lobby-only" data-proxy="titleWeeklyBtn" data-label="週替わり">🎲</div>
           <div class="icon-btn" data-proxy="titleMiniBtn" data-label="ミニゲーム">🕹</div>
           <div class="icon-btn" data-proxy="titleOtherGamesBtn" data-label="別のゲーム">🎮</div>
+          <div class="icon-btn" data-v43="favorites" data-label="お気に入り">💖</div>
+          <div class="icon-btn" data-v43="recent" data-label="最近遊んだ">🕘</div>
+          <div class="icon-btn" data-v43="random" data-label="ランダム">🎲</div>
+          <div class="icon-btn" data-v43="tutorial" data-label="あそびかた チュートリアル">📖</div>
         </div></div>
         <div class="qs-sec"><div class="qs-sec-h">🎁 あつめる</div><div class="qs-grid">
           <div class="icon-btn" data-proxy="titleGachaBtn" data-label="ガチャ">🎰</div>
           <div class="icon-btn" data-proxy="titleBattlePassBtn" data-label="バトルパス">🎫</div>
           <div class="icon-btn ev-only" data-proxy="titleEventBtn" data-label="ハロウィン" style="display:none;">🎃</div>
           <div class="icon-btn" data-proxy="questBtn" data-label="クエスト">📋</div>
-          <div class="icon-btn" data-proxy="titleRecordsBtn" data-label="記録・実績">🏆</div>
+          <div class="icon-btn" data-v43="achievements" data-label="実績">🏆</div>
+          <div class="icon-btn" data-proxy="titleRecordsBtn" data-label="記録 プレイ記録">📜</div>
           <div class="icon-btn" data-proxy="titleTitlesBtn" data-label="称号">🏷</div>
+          <div class="icon-btn" data-v43="profile" data-label="プロフィール">👤</div>
+          <div class="icon-btn" data-v43="collection" data-label="コレクション">📦</div>
+          <div class="icon-btn" data-v43="premium" data-label="プレミアム 💎 ブースト ショップ 限定モード">💎</div>
+          <div class="icon-btn" data-v43="wgacha" data-label="ウィンターガチャ ❄ スキン">❄</div>
+          <div class="icon-btn" data-v43="stats" data-label="統計 プレイ履歴 連続">📊</div>
         </div></div>
         <div class="qs-sec"><div class="qs-sec-h">👥 みんなと</div><div class="qs-grid">
           <div class="icon-btn" id="friendsBtn" data-label="フレンド">
@@ -226,6 +229,8 @@
         </div></div>
         <div class="qs-sec"><div class="qs-sec-h">⚙ せってい</div><div class="qs-grid">
           <div class="icon-btn" id="settingsBtn" data-label="設定">⚙️</div>
+          <div class="icon-btn" data-v43="themes" data-label="テーマ 演出 勝利演出 レベルアップ">🎨</div>
+          <div class="icon-btn" data-v43="cloud" data-label="データ保存 バックアップ">💾</div>
           <div class="icon-btn" id="soundBtn" data-label="サウンド">🔊</div>
           <div class="icon-btn" id="musicBtn" data-label="BGM">🎵</div>
           <div class="icon-btn" id="accountBtn" data-label="アカウント">👤</div>
@@ -315,17 +320,22 @@
   </div>
 </div>
 
-<script src="config.js?v=4.1.4"></script>
-<script src="net.js?v=4.1.4"></script>
-<script src="script.js?v=4.1.4"></script>
-<script src="minigames.js?v=4.1.4"></script>
-<script src="minigames3.js?v=4.1.4"></script>
-<script src="minigames4.js?v=4.1.4"></script>
-<script src="menumedia.js?v=4.1.4"></script>
-<script src="gachafx.js?v=4.1.4"></script>
-<script src="gifts.js?v=4.1.4"></script>
-<script src="social.js?v=4.1.4"></script>
-<script src="titles.js?v=4.1.4"></script>
-<script src="admin.js?v=4.1.4"></script>
+<script src="config.js?v=4.3.0"></script>
+<script src="net.js?v=4.3.0"></script>
+<script src="script.js?v=4.3.0"></script>
+<script src="minigames.js?v=4.3.0"></script>
+<script src="menumedia.js?v=4.3.0"></script>
+<script src="gachafx.js?v=4.3.0"></script>
+<script src="gifts.js?v=4.3.0"></script>
+<script src="social.js?v=4.3.0"></script>
+<script src="titles.js?v=4.3.0"></script>
+<script src="admin.js?v=4.3.0"></script>
+<script src="v43.js?v=4.3.0"></script>
+<script src="v43bp.js?v=4.3.0"></script>
+<script src="v43ui.js?v=4.3.0"></script>
+<script src="v43eco.js?v=4.3.0"></script>
+<script src="v43wg.js?v=4.3.0"></script>
+<script src="bots.js?v=4.3.0"></script>
+<script src="bots2.js?v=4.3.0"></script>
 </body>
 </html>

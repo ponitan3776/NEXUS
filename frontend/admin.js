@@ -38,16 +38,16 @@
       fields:[
         { key:'to', type:'user', label:'送り先', all:true },
         { key:'message', type:'text', label:'手紙のメッセージ', rows:3, max:300, templates:MSG_TEMPLATES },
-        { key:'coins', type:'number', label:'🪙 コイン', presets:P_COINS, step:100 },
-        { key:'candies', type:'number', label:'🍬 イベント通貨', presets:P_SMALL, step:10 },
-        { key:'bpXp', type:'number', label:'🎫 XP(バトルパス)', presets:P_XP, step:100 },
-        { key:'eventXp', type:'number', label:'🏁 イベントXP(ロードの進行)', presets:P_SMALL, step:10 }
+        { key:'coins', type:'bignum', label:'🪙 コイン', presets:P_COINS },
+        { key:'candies', type:'bignum', label:'🍬 イベント通貨', presets:P_SMALL },
+        { key:'bpXp', type:'bignum', label:'❄ XP(ウィンターパス)', presets:P_XP },
+        { key:'eventXp', type:'bignum', label:'🏁 イベントXP(ロードの進行)', presets:P_SMALL }
       ],
-      summary:(v)=>{ const it = [v.coins && `🪙${fmt(v.coins)}`, v.candies && `🍬${fmt(v.candies)}`, v.bpXp && `🎫XP ${fmt(v.bpXp)}`, v.eventXp && `🏁イベントXP ${fmt(v.eventXp)}`].filter(Boolean);
+      summary:(v)=>{ const bf = (x)=> window.NXBig ? window.NXBig.full(x) : x; const has = (x)=> x && String(x) !== '0'; const it = [has(v.coins) && `🪙${bf(v.coins)}`, has(v.candies) && `🍬${bf(v.candies)}`, has(v.bpXp) && `❄XP ${bf(v.bpXp)}`, has(v.eventXp) && `🏁イベントXP ${bf(v.eventXp)}`].filter(Boolean);
         return `送り先: ${v.to === 'all' ? '全員' : (v.to || '(未選択)')} ／ 中身: ${it.length ? it.join(' ・ ') : '(未設定)'}`; },
-      validate:(v)=> (!(v.coins || v.candies || v.bpXp || v.eventXp) ? '贈るアイテムを1つ以上、設定してください' : null),
+      validate:(v)=> (![v.coins, v.candies, v.bpXp, v.eventXp].some(x=> x && String(x) !== '0') ? '贈るアイテムを1つ以上、設定してください' : null),
       confirm:(v)=> v.to === 'all' ? '全員にギフトを送ります。よろしいですか？' : null,
-      run: async(v)=>{ try{ const d = await api('/api/admin/gift', 'POST', { to:v.to, message:v.message, coins:v.coins, candies:v.candies, bpXp:v.bpXp, eventXp:v.eventXp });
+      run: async(v)=>{ try{ const d = await api('/api/admin/gift', 'POST', { to:v.to, message:v.message, coins:v.coins || '0', candies:v.candies || '0', bpXp:v.bpXp || '0', eventXp:v.eventXp || '0' });
         return ok(`ギフトを ${d.count}人 に送りました。受け取り側は、ログイン時/ゲームオーバー後に開封します。`); }catch(e){ return ng(e); } } },
     { id:'giftlist', group:'👤 ユーザー', icon:'📜', name:'ギフト履歴', desc:'送ったギフトの受け取り状況と、取り消し', view:'gifthist' },
     { id:'addcoins', group:'👤 ユーザー', icon:'🪙', name:'コインを増やす・減らす', desc:'いまの所持コインに加算(マイナスで減算)',
@@ -110,7 +110,7 @@
 
     { id:'discordtest', group:'🖥 サーバー', icon:'📨', name:'外部通知の接続テスト', desc:'通知用Webhookの設定と、送信できるかを確認', fields:[], runLabel:'テスト', run:()=> CB().adminCommand('/discordtest') },
     { id:'imgbb', group:'🖥 サーバー', icon:'☁️', name:'imgBB 接続テスト', desc:'画像の保存先(imgBB)が使えているか、実際に1枚送って確かめる', fields:[], runLabel:'テスト', run:()=> CB().adminCommand('/imgbb') },
-    { id:'imgbbkey', group:'🖥 サーバー', icon:'🔑', name:'imgBB APIキーを保存', desc:'サーバー(Enzonic)の環境変数で認識されないときの予備。キーをDBに保存します(環境変数があればそちらが優先)。消すときは clear と入力',
+    { id:'imgbbkey', group:'🖥 サーバー', icon:'🔑', name:'imgBB APIキーを保存', desc:'Renderの環境変数で認識されないときの予備。キーをDBに保存します(環境変数があればそちらが優先)。消すときは clear と入力',
       fields:[ { key:'key', type:'text', label:'imgBB の APIキー(または clear)', rows:1, max:80 } ],
       confirm:(v)=> v.key.trim().toLowerCase() === 'clear' ? '保存したキーを削除します。' : 'このキーをサーバーに保存します。', run:(v)=> CB().adminCommand('/imgbbkey ' + v.key.trim()) },
     { id:'stats', group:'🖥 サーバー', icon:'📊', name:'サーバー統計', desc:'ユーザー数・総コイン・総プレイ時間', fields:[], runLabel:'表示', run:()=> CB().adminCommand('/stats') },
@@ -135,6 +135,7 @@
     const v = {};
     (cmd.fields || []).forEach(f=>{
       if(f.def !== undefined) v[f.key] = f.def;
+      else if(f.type === 'bignum') v[f.key] = '';
       else if(f.type === 'number') v[f.key] = Math.max(f.min || 0, 0);
       else if(f.type === 'choice' || f.type === 'select') v[f.key] = f.options[0][0];
       else if(f.type === 'list') v[f.key] = Array.from({ length:f.min || 2 }, ()=>'');
@@ -192,6 +193,7 @@
       if(f.show && !f.show(v)) continue;
       if(f.type === 'user' && !v[f.key]) return `「${f.label}」を選んでください`;
       if(f.type === 'text' && !String(v[f.key] || '').trim()) return `「${f.label}」を入力してください`;
+      if(f.type === 'bignum' && v[f.key] !== '' && !/^\d{1,300}$/.test(String(v[f.key]))) return `「${f.label}」は、数字だけ(300桁まで)で入力してください`;
       if(f.type === 'number' && f.max != null && v[f.key] > f.max) return `「${f.label}」は ${fmt(f.max)} 以下にしてください`;
       if(f.type === 'number' && f.min != null && v[f.key] < f.min) return `「${f.label}」は ${fmt(f.min)} 以上にしてください`;
     }
@@ -208,6 +210,19 @@
       b.classList.toggle('empty', !v[f.key]);
       b.addEventListener('click', ()=> renderUserPicker(cmd, f));
       wrap.append(b);
+    } else if(f.type === 'bignum'){
+      // 桁数の制限なし(300桁まで)。数ではなく「文字列」のまま扱うので、何桁でも丸まらない
+      const row = el('div', 'adm-num'); const inp = el('input'); inp.type = 'text'; inp.inputMode = 'numeric'; inp.autocomplete = 'off'; inp.placeholder = '0(数字だけ。例: 5000000000000000000000)'; inp.value = v[f.key] || '';
+      const clean = (t)=> String(t).replace(/[^\d]/g, '').replace(/^0+(?=\d)/, '').slice(0, 300);
+      const set = (t)=>{ v[f.key] = clean(t); inp.value = v[f.key]; onChange(); };
+      inp.addEventListener('input', ()=> set(inp.value));
+      row.append(inp); wrap.append(row);
+      const info = el('div', 'sub', ''); info.style.cssText = 'margin-top:4px;font-size:11px;'; wrap.append(info);
+      const upd = ()=>{ info.textContent = v[f.key] ? `= ${window.NXBig ? window.NXBig.full(v[f.key]) : v[f.key]}(${String(v[f.key]).length}桁)` : ''; };
+      inp.addEventListener('input', upd); upd();
+      if(f.presets){ const pr = el('div', 'adm-presets'); f.presets.forEach(p=> pr.append(chip(fmt(p), false, ()=>{ set(String(p)); upd(); })));
+        ['1000000000000', '1000000000000000000', '1' + '0'.repeat(30), '1' + '0'.repeat(100)].forEach(t=> pr.append(chip('10^' + (t.length - 1), false, ()=>{ set(t); upd(); })));
+        wrap.append(pr); }
     } else if(f.type === 'number'){
       const min = f.min != null ? f.min : 0, max = f.max != null ? f.max : 1e12, step = f.step || 1;
       const row = el('div', 'adm-num'); const minus = el('button', 'adm-step', '−'), plus = el('button', 'adm-step', '＋'), inp = el('input');
@@ -936,7 +951,7 @@
     const bar = document.getElementById('lobbyBonusBtn'); if(!bar) return;
     if(isGuest()){
       bar.className = 'lobby-bonus guest'; bar.hidden = false;
-      bar.innerHTML = `<span class="lb-ic">🎁</span><span class="lb-tx"><b>アカウントを作ると 🪙3,000 + 🍬100 もらえる！</b><small>毎日ログインボーナス・ハロウィン全部入り</small></span><span class="lb-go">›</span>`;
+      bar.innerHTML = `<span class="lb-ic">🎁</span><span class="lb-tx"><b>アカウントを作ると 🪙3,000 もらえる！</b><small>毎日ログインボーナス・ウィンターパス・実績・ランキング</small></span><span class="lb-go">›</span>`;
     } else if(daily){
       const ready = !daily.claimedToday;
       bar.className = 'lobby-bonus ' + (ready ? 'ready' : 'done'); bar.hidden = false;

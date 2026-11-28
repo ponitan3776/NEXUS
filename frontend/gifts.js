@@ -17,7 +17,7 @@
   const snd = (n, a)=>{ try{ CB().sound && CB().sound(n, a); }catch(e){} };
   const vib = (p)=>{ try{ CB().vibrate && CB().vibrate(p); }catch(e){} };
   const motionless = ()=>{ try{ return !!(CB().motionOff && CB().motionOff()); }catch(e){ return false; } };
-  const fmt = (n)=> Number(n).toLocaleString('ja-JP');
+  const fmt = (n)=> (window.NXBig && window.NXBig.compact(n)) || Number(n).toLocaleString('ja-JP');       // 15桁を超える数は、正確な桁から短く表記
   const esc = (s)=> String(s == null ? '' : s).replace(/[&<>"]/g, c=>({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
 
   let pending = [];
