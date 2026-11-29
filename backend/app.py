@@ -651,6 +651,8 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS gacha_state JSONB DEFAULT '{"totalPul
 
     # 🗳 投票 / 🎁 ギフト / ✏️ チャット・DMの編集・取り消し用の列
     social.init_tables(db_execute)
+    titles.init_tables(db_execute)                 # 🏷 管理者がつくる称号
+    hub.init_tables(db_execute)                    # 🔗 リンク共有所
     halloween.eng_init_tables(db_execute)          # 📆 毎日ログインボーナス
     purge_images()                                 # 🖼 期限切れ・持ち主のいない画像を片付ける
     migrate_v43()                                  # ❄ v4.3: 巨大な数の列・ウィンターパス(シーズンの切り替え)・新しい列
@@ -759,6 +761,7 @@ GACHA_SKIN_IDS = [
 import halloween  # 🎃 期間限定イベント(別ファイル)
 import social  # 💬🗳🎁 投票・ギフト・メッセージ編集(別ファイル)
 import titles  # 🏷 称号(別ファイル)
+import hub  # 🔗 リンク共有所(別ファイル)
 import season  # ❄ ウィンターパスの計算・報酬表(別ファイル)
 import v43  # 🆕 プロフィール・実績・統計・クラウド保存(別ファイル)
 GACHA_SKIN_ID_SET = set(GACHA_SKIN_IDS) | halloween.ALL_SKIN_IDS | season.ALL_SKIN_IDS | v43.WG_ALL_IDS   # 自称で所持できない(サーバー付与のみ)スキン
@@ -1458,10 +1461,12 @@ USER_ID_COLUMNS = [
     ('mini_scores', 'user_id'), ('poll_votes', 'user_id'), ('polls', 'created_by'),
     ('gifts', 'to_user'), ('gifts', 'from_user'), ('daily_bonus', 'user_id'),
     ('images', 'owner'), ('support_threads', 'user_id'), ('devices', 'user_id'),
+    ('hub_posts', 'user_id'), ('hub_reviews', 'user_id'), ('hub_official', 'user_id'),
 ]
 # 新しいIDに「持ち主のいない古いデータ」(アカウント削除の残り)があると重複エラーになる表は、先に片付ける
 ORPHAN_PURGE = [('friend_requests', 'from_id'), ('friend_requests', 'to_id'), ('friends', 'user_id'), ('friends', 'friend_id'),
-                ('weekly_challenge_scores', 'user_id'), ('mini_scores', 'user_id'), ('poll_votes', 'user_id'), ('daily_bonus', 'user_id'), ('devices', 'user_id')]
+                ('weekly_challenge_scores', 'user_id'), ('mini_scores', 'user_id'), ('poll_votes', 'user_id'), ('daily_bonus', 'user_id'), ('devices', 'user_id'),
+                ('hub_reviews', 'user_id'), ('hub_official', 'user_id')]
 
 
 def rename_user(cur, old_id, new_id):
@@ -2692,6 +2697,9 @@ def account_delete():
         db_execute('DELETE FROM users WHERE id = %s', [user_id])
         try:                                                    # 画像・サポートチャットも一緒に消す
             db_execute('DELETE FROM images WHERE owner = %s', [user_id])
+            db_execute('DELETE FROM hub_posts WHERE user_id = %s', [user_id])      # 🔗 投稿(レビューも一緒に消える)
+            db_execute('DELETE FROM hub_reviews WHERE user_id = %s', [user_id])
+            db_execute('DELETE FROM hub_official WHERE user_id = %s', [user_id])
             db_execute('DELETE FROM support_messages WHERE thread_id IN (SELECT id FROM support_threads WHERE user_id = %s)', [user_id])
             db_execute('DELETE FROM support_threads WHERE user_id = %s', [user_id])
         except Exception as err:
@@ -3603,6 +3611,7 @@ minigames.register(app, db_query, require_auth, ApiError)
 social.register(app, db_query, db_transaction, require_auth, get_user_id_optional, ApiError, ADMIN_USER_ID,
                 on_chat_change=lambda: cache_drop('chat:'))
 titles.register(app, db_query, require_auth, ApiError, ADMIN_USER_ID)
+hub.register(app, db_query, require_auth, get_user_id_optional, ApiError, ADMIN_USER_ID)
 v43.register(app, db_query, db_transaction, require_auth, ApiError, ADMIN_USER_ID,
              bp_level_of=bp_level_of, get_user_id_optional=get_user_id_optional)
 halloween.eng_register(app, db_query, db_transaction, require_auth, ApiError)
