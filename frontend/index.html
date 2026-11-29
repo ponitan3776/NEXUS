@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>NEXUS by vortx</title>
-<meta name="app-version" content="2026.11.04-1">
+<meta name="app-version" content="2026.11.29-1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Nunito:wght@400;600;700;800&family=Shippori+Mincho+B1:wght@600;800&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
 <meta name="theme-color" content="#0a0613">
@@ -16,20 +16,21 @@
 <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="loading.css?v=4.3.0">
-<link rel="stylesheet" href="styles.css?v=4.3.0">
-<link rel="stylesheet" href="theme.css?v=4.3.0">
-<link rel="stylesheet" href="layout.css?v=4.3.0">
-<link rel="stylesheet" href="anim.css?v=4.3.0">
-<link rel="stylesheet" href="minigames.css?v=4.3.0">
-<link rel="stylesheet" href="raid.css?v=4.3.0">
-<link rel="stylesheet" href="gachafx.css?v=4.3.0">
-<link rel="stylesheet" href="gifts.css?v=4.3.0">
-<link rel="stylesheet" href="social.css?v=4.3.0">
-<link rel="stylesheet" href="titles.css?v=4.3.0">
-<link rel="stylesheet" href="chatui.css?v=4.3.0">
-<link rel="stylesheet" href="menumedia.css?v=4.3.0">
-<link rel="stylesheet" href="v43.css?v=4.3.0">
+<link rel="stylesheet" href="loading.css?v=4.4.0">
+<link rel="stylesheet" href="styles.css?v=4.4.0">
+<link rel="stylesheet" href="theme.css?v=4.4.0">
+<link rel="stylesheet" href="layout.css?v=4.4.0">
+<link rel="stylesheet" href="anim.css?v=4.4.0">
+<link rel="stylesheet" href="minigames.css?v=4.4.0">
+<link rel="stylesheet" href="raid.css?v=4.4.0">
+<link rel="stylesheet" href="gachafx.css?v=4.4.0">
+<link rel="stylesheet" href="gifts.css?v=4.4.0">
+<link rel="stylesheet" href="social.css?v=4.4.0">
+<link rel="stylesheet" href="titles.css?v=4.4.0">
+<link rel="stylesheet" href="hub.css?v=4.4.0">
+<link rel="stylesheet" href="chatui.css?v=4.4.0">
+<link rel="stylesheet" href="menumedia.css?v=4.4.0">
+<link rel="stylesheet" href="v43.css?v=4.4.0">
 </head>
 <body>
 <!-- ✨ ロード画面: ページを開いた瞬間に出て、準備ができたら消える(script.js の start() が CBLoading を操作する) -->
@@ -153,18 +154,19 @@
       <button id="titleRecordsBtn" type="button"></button>
       <button id="titleTitlesBtn" type="button"></button>
       <button id="titlePollBtn" type="button"><span id="lobbyPollBadge"></span></button>
+      <button id="titleHubBtn" type="button"></button>
       <span id="lobbyFriendsBadge"></span><span id="lobbyChatBadge"></span>
     </div>
 
     <div class="title-version-row">
-      <span>Ver. 4.3.0</span>
+      <span>Ver. 4.4.0</span>
       <button id="titleSettingsBtn" type="button">⚙ 設定</button>
       <button id="titleChangelogBtn" type="button">📢 更新履歴</button>
     </div>
   </div>
 </div>
 
-<div id="versionBadge">Ver. 4.3.0</div>
+<div id="versionBadge">Ver. 4.4.0</div>
 <div id="changelogPanel"></div>
 <div id="eventCountdownBadge" style="display:none;"><span id="eventCountdownText">⏰ --:--:--</span></div>
 
@@ -225,6 +227,7 @@
           </div>
           <div class="icon-btn" id="rankingBtn" data-label="ランキング">🏅</div>
           <div class="icon-btn" data-proxy="titlePollBtn" data-label="投票">🗳</div>
+          <div class="icon-btn" data-proxy="titleHubBtn" data-label="リンク共有所 リンク ゲーム 共有 レビュー 評価">🔗</div>
           <div class="icon-btn" data-act="gift" data-label="ギフト">🎁</div>
         </div></div>
         <div class="qs-sec"><div class="qs-sec-h">⚙ せってい</div><div class="qs-grid">
@@ -320,22 +323,23 @@
   </div>
 </div>
 
-<script src="config.js?v=4.3.0"></script>
-<script src="net.js?v=4.3.0"></script>
-<script src="script.js?v=4.3.0"></script>
-<script src="minigames.js?v=4.3.0"></script>
-<script src="menumedia.js?v=4.3.0"></script>
-<script src="gachafx.js?v=4.3.0"></script>
-<script src="gifts.js?v=4.3.0"></script>
-<script src="social.js?v=4.3.0"></script>
-<script src="titles.js?v=4.3.0"></script>
-<script src="admin.js?v=4.3.0"></script>
-<script src="v43.js?v=4.3.0"></script>
-<script src="v43bp.js?v=4.3.0"></script>
-<script src="v43ui.js?v=4.3.0"></script>
-<script src="v43eco.js?v=4.3.0"></script>
-<script src="v43wg.js?v=4.3.0"></script>
-<script src="bots.js?v=4.3.0"></script>
-<script src="bots2.js?v=4.3.0"></script>
+<script src="config.js?v=4.4.0"></script>
+<script src="net.js?v=4.4.0"></script>
+<script src="script.js?v=4.4.0"></script>
+<script src="minigames.js?v=4.4.0"></script>
+<script src="menumedia.js?v=4.4.0"></script>
+<script src="gachafx.js?v=4.4.0"></script>
+<script src="gifts.js?v=4.4.0"></script>
+<script src="social.js?v=4.4.0"></script>
+<script src="titles.js?v=4.4.0"></script>
+<script src="hub.js?v=4.4.0"></script>
+<script src="admin.js?v=4.4.0"></script>
+<script src="v43.js?v=4.4.0"></script>
+<script src="v43bp.js?v=4.4.0"></script>
+<script src="v43ui.js?v=4.4.0"></script>
+<script src="v43eco.js?v=4.4.0"></script>
+<script src="v43wg.js?v=4.4.0"></script>
+<script src="bots.js?v=4.4.0"></script>
+<script src="bots2.js?v=4.4.0"></script>
 </body>
 </html>

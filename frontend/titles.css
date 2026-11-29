@@ -314,3 +314,23 @@ body.reduce-motion .ttl.r-admin{ animation:none; }
 .sup-whowrap{ font-weight:700; }
 .sup-who .av, .sup-title .av, .sup-ht .av{ margin-right:5px; }
 .dm-thread-header > .av{ margin-right:2px; }
+
+/* ===== 🛠 管理者: オリジナルの称号をつくる・あげる (v4.4 / titles.js) ===== */
+.tc-back{ background:none; border:none; color:var(--text-dim); font:800 13px var(--sans, inherit); padding:2px 0 10px; cursor:pointer; text-align:left; }
+.tc-sec{ margin:10px 0 14px; padding:12px; border-radius:16px; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.1); text-align:left; }
+.tc-h{ font:900 13.5px var(--sans, inherit); color:var(--gold); margin-bottom:8px; }
+.tc-in{ display:block; box-sizing:border-box; width:100%; margin:0 0 8px; padding:10px 12px; border-radius:12px; border:1px solid rgba(255,255,255,.14);
+  background:rgba(0,0,0,.25); color:var(--text); font:600 14px var(--sans, inherit); outline:none; }
+.tc-in:focus{ border-color:var(--gold); }
+select.tc-in{ appearance:auto; }
+.tc-prev{ font-size:12px; color:var(--text-dim); font-weight:700; margin:2px 0 8px; }
+.tc-prev .ttl{ margin-left:4px; }
+.tc-err{ min-height:16px; color:#ffb4b4; font-size:12.5px; font-weight:800; }
+.tc-btns{ display:flex; gap:8px; }
+.tc-btns button{ flex:1; margin:0; }
+.tc-acts{ display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+.tc-sec .ttl-item{ margin-bottom:8px; }
+.tc-urow{ display:flex; align-items:center; gap:8px; padding:8px 0; border-top:1px solid rgba(255,255,255,.07); }
+.tc-urow > span{ flex:1; min-width:0; display:flex; flex-direction:column; font-size:13px; }
+.tc-urow small{ color:var(--text-dim); font-weight:700; font-size:11px; word-break:break-all; }
+.tc-sbtn{ flex:0 0 auto; margin:0 !important; padding:7px 12px !important; font-size:12px !important; width:auto !important; }
