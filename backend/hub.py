@@ -143,6 +143,23 @@ def clean_rating(raw):
     return n
 
 
+def set_official(db_query, target, on):
+    """公式マークを付ける/外す(管理者コマンド・画面の両方から使う)。ユーザーがいなければ ValueError"""
+    if not target or not db_query('SELECT 1 FROM users WHERE id = %s', [target]):
+        raise ValueError('そのユーザーが見つかりません')
+    if on:
+        db_query('INSERT INTO hub_official (user_id) VALUES (%s) ON CONFLICT (user_id) DO NOTHING RETURNING user_id', [target])
+    else:
+        db_query('DELETE FROM hub_official WHERE user_id = %s RETURNING user_id', [target])
+
+
+def official_text(db_query):
+    rows = db_query("SELECT o.user_id AS id, u.display_name AS name FROM hub_official o LEFT JOIN users u ON u.id = o.user_id ORDER BY o.granted_at DESC")
+    if not rows:
+        return '✔ 公式マークの人はまだいません。/official <ID> on で付けられます'
+    return f'✔ 公式マークの人({len(rows)}人):\n' + '\n'.join(f"  {r['id']}" + (f"({r['name']})" if r.get('name') else '') for r in rows)
+
+
 # ===================== API =====================
 def register(app, db_query, require_auth, optional_user, ApiError, admin_id):
     def fail(e):
@@ -359,10 +376,8 @@ def register(app, db_query, require_auth, optional_user, ApiError, admin_id):
         b = request.get_json(silent=True) or {}
         target = str(b.get('userId') or '').strip()
         on = bool(b.get('on'))
-        if not target or not db_query('SELECT 1 FROM users WHERE id = %s', [target]):
-            raise ApiError('そのユーザーが見つかりません', 404)
-        if on:
-            db_query('INSERT INTO hub_official (user_id) VALUES (%s) ON CONFLICT (user_id) DO NOTHING RETURNING user_id', [target])
-        else:
-            db_query('DELETE FROM hub_official WHERE user_id = %s RETURNING user_id', [target])
+        try:
+            set_official(db_query, target, on)
+        except ValueError as e:
+            raise ApiError(str(e), 404)
         return jsonify({'ok': True, 'userId': target, 'on': on})

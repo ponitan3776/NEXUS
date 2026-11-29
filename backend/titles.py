@@ -257,6 +257,59 @@ def view_of(tid, user_id, admin_id):
     return {'id': t[0], 'n': t[1], 'r': t[3]}
 
 
+def create_custom(db_query, name, desc, rarity):
+    """つくる(管理者コマンド・画面の両方から使う)。つくった称号のID(c_番号)を返す。不正なら ValueError"""
+    name, desc, rarity = clean_custom(name, desc, rarity or 'rare')
+    if db_query('SELECT COUNT(*) AS n FROM custom_titles')[0]['n'] >= CUSTOM_MAX:
+        raise ValueError(f'つくれる称号は{CUSTOM_MAX}個までです。使わないものを消してください')
+    rows = db_query('INSERT INTO custom_titles (name, descr, rarity) VALUES (%s, %s, %s) RETURNING id', [name, desc, rarity])
+    custom_all(force=True)
+    return f"c_{rows[0]['id']}"
+
+
+def delete_custom(db_query, num):
+    """消す。持っている人からも消える。無ければ ValueError"""
+    cid = f'c_{int(num)}'
+    if not db_query('DELETE FROM custom_titles WHERE id = %s RETURNING id', [int(num)]):
+        raise ValueError('その称号が見つかりません')
+    db_query("UPDATE users SET titles = titles - %s::text, equipped_title = CASE WHEN equipped_title = %s THEN NULL ELSE equipped_title END "
+             "WHERE titles @> jsonb_build_array(%s::text) OR equipped_title = %s RETURNING id", [cid, cid, cid, cid])
+    custom_all(force=True)
+
+
+def grant_custom(db_query, tid, user_ids, on=True):
+    """あげる/取り上げる。user_ids が None なら全員。(人数, 見つからなかったID) を返す。不正なら ValueError"""
+    if tid not in custom_all(force=True):
+        raise ValueError('その称号が見つかりません')
+    missing = []
+    if user_ids is None:
+        ids = [r['id'] for r in db_query('SELECT id FROM users')]
+    else:
+        want = list({str(x).strip() for x in user_ids if str(x).strip()})[:200]
+        if not want:
+            raise ValueError('あげる相手を選んでください')
+        ids = [r['id'] for r in db_query('SELECT id FROM users WHERE id = ANY(%s)', [want])]
+        missing = [x for x in want if x not in ids]
+        if not ids:
+            raise ValueError('そのユーザーが見つかりません')
+    if on:
+        db_query("UPDATE users SET titles = CASE WHEN COALESCE(titles, '[]'::jsonb) @> jsonb_build_array(%s::text) THEN titles "
+                 "ELSE COALESCE(titles, '[]'::jsonb) || jsonb_build_array(%s::text) END WHERE id = ANY(%s) RETURNING id", [tid, tid, ids])
+    else:
+        db_query("UPDATE users SET titles = COALESCE(titles, '[]'::jsonb) - %s::text, "
+                 "equipped_title = CASE WHEN equipped_title = %s THEN NULL ELSE equipped_title END WHERE id = ANY(%s) RETURNING id", [tid, tid, ids])
+    return len(ids), missing
+
+
+def list_custom_text(db_query):
+    rows = db_query("SELECT t.id, t.name, t.descr, t.rarity, "
+                    "(SELECT COUNT(*) FROM users u WHERE u.titles @> jsonb_build_array('c_' || t.id::text)) AS holders FROM custom_titles t ORDER BY t.id")
+    if not rows:
+        return 'つくった称号はまだありません。/titlecreate で作れます'
+    return '🏷 つくった称号(番号 / 名前 / レアリティ / 持っている人数):\n' + '\n'.join(
+        f"  {r['id']}  {r['name']}  [{r['rarity']}]  {int(r['holders'] or 0)}人" + (f"  — {r['descr']}" if r['descr'] else '') for r in rows)
+
+
 def register(app, db_query, require_auth, ApiError, admin_id):
     global _q
     _q = db_query
@@ -367,12 +420,7 @@ def register(app, db_query, require_auth, ApiError, admin_id):
     def custom_create():
         require_admin()
         b = request.get_json(silent=True) or {}
-        name, desc, rarity = clean_custom(b.get('name'), b.get('desc'), b.get('rarity') or 'rare')
-        if db_query('SELECT COUNT(*) AS n FROM custom_titles')[0]['n'] >= CUSTOM_MAX:
-            raise ValueError(f'つくれる称号は{CUSTOM_MAX}個までです。使わないものを消してください')
-        rows = db_query('INSERT INTO custom_titles (name, descr, rarity) VALUES (%s, %s, %s) RETURNING id', [name, desc, rarity])
-        custom_all(force=True)
-        return jsonify({'ok': True, 'id': cid_of(rows[0]['id'])})
+        return jsonify({'ok': True, 'id': create_custom(db_query, b.get('name'), b.get('desc'), b.get('rarity'))})
 
     @app.post('/api/admin/titles/custom/<int:num>/update')
     @guarded
@@ -390,14 +438,10 @@ def register(app, db_query, require_auth, ApiError, admin_id):
     @guarded
     def custom_delete(num):
         require_admin()
-        cid = cid_of(num)
-        rows = db_query('DELETE FROM custom_titles WHERE id = %s RETURNING id', [num])
-        if not rows:
-            raise ApiError('その称号が見つかりません', 404)
-        # 持っている人からも消す(付けていた人は、称号なしに戻る)
-        db_query("UPDATE users SET titles = titles - %s::text, equipped_title = CASE WHEN equipped_title = %s THEN NULL ELSE equipped_title END "
-                 "WHERE titles @> jsonb_build_array(%s::text) OR equipped_title = %s RETURNING id", [cid, cid, cid, cid])
-        custom_all(force=True)
+        try:
+            delete_custom(db_query, num)
+        except ValueError as e:
+            raise ApiError(str(e), 404)
         return jsonify({'ok': True})
 
     @app.get('/api/admin/titles/custom/<int:num>/holders')
@@ -413,25 +457,11 @@ def register(app, db_query, require_auth, ApiError, admin_id):
         require_admin()
         b = request.get_json(silent=True) or {}
         tid = str(b.get('titleId') or '')
-        if tid not in custom_all(force=True):
-            raise ApiError('その称号が見つかりません', 404)
-        on = bool(b.get('on', True))
-        missing = []
-        if b.get('to') == 'all':
-            ids = [r['id'] for r in db_query('SELECT id FROM users')]
-        else:
-            raw = b.get('userIds')
-            if not isinstance(raw, list) or not raw:
-                raise ValueError('あげる相手を選んでください')
-            want = list({str(x).strip() for x in raw if str(x).strip()})[:200]
-            ids = [r['id'] for r in db_query('SELECT id FROM users WHERE id = ANY(%s)', [want])]
-            missing = [x for x in want if x not in ids]
-            if not ids:
-                raise ApiError('そのユーザーが見つかりません', 404)
-        if on:
-            db_query("UPDATE users SET titles = CASE WHEN COALESCE(titles, '[]'::jsonb) @> jsonb_build_array(%s::text) THEN titles "
-                     "ELSE COALESCE(titles, '[]'::jsonb) || jsonb_build_array(%s::text) END WHERE id = ANY(%s) RETURNING id", [tid, tid, ids])
-        else:
-            db_query("UPDATE users SET titles = COALESCE(titles, '[]'::jsonb) - %s::text, "
-                     "equipped_title = CASE WHEN equipped_title = %s THEN NULL ELSE equipped_title END WHERE id = ANY(%s) RETURNING id", [tid, tid, ids])
-        return jsonify({'ok': True, 'count': len(ids), 'missing': missing})
+        ids = None if b.get('to') == 'all' else b.get('userIds')
+        if ids is not None and not isinstance(ids, list):
+            raise ValueError('あげる相手を選んでください')
+        try:
+            n, missing = grant_custom(db_query, tid, ids, bool(b.get('on', True)))
+        except ValueError as e:
+            raise ApiError(str(e), 404)
+        return jsonify({'ok': True, 'count': n, 'missing': missing})

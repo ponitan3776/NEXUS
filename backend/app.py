@@ -3297,6 +3297,40 @@ def admin_command():
             n, _batch = social.create_gift(db_query, user_id, args[0], ' '.join(args[5:]), *amounts)
             result = f'🎁 ギフトを {n}人 に送りました。受け取り側がログイン/ゲームオーバー後に開封します。'
 
+        elif cmd == '/official':
+            if len(args) < 2 or args[1].lower() not in ('on', 'off'):
+                raise ValueError('使用法: /official <ユーザーID> <on|off>\n例) /official taro on')
+            hub.set_official(db_query, args[0], args[1].lower() == 'on')
+            result = f'✔ {args[0]} の公式マークを{"付けました" if args[1].lower() == "on" else "外しました"}'
+
+        elif cmd == '/officiallist':
+            result = hub.official_text(db_query)
+
+        elif cmd == '/titlelist':
+            result = titles.list_custom_text(db_query)
+
+        elif cmd == '/titlecreate':
+            rest = command.strip()[len(parts[0]):].strip()
+            bits = rest.split(None, 1)
+            if len(bits) < 2:
+                raise ValueError('使用法: /titlecreate <common|rare|epic|legendary> <名前> | <説明>\n例) /titlecreate epic 🌟 ゲーム神 | 最高のゲームを作った人')
+            name, _, desc = bits[1].partition('|')
+            cid = titles.create_custom(db_query, name.strip(), desc.strip(), bits[0].lower())
+            result = f'🏷 称号をつくりました(番号 {cid[2:]}): {name.strip()}\n/titlegive <ユーザーID|all> {cid[2:]} であげられます'
+
+        elif cmd in ('/titlegive', '/titletake'):
+            if len(args) < 2 or not args[1].isdigit():
+                raise ValueError(f'使用法: {cmd} <ユーザーID|all> <称号の番号>(番号は /titlelist で確認)')
+            on = cmd == '/titlegive'
+            n, missing = titles.grant_custom(db_query, 'c_' + args[1], None if args[0] == 'all' else [args[0]], on)
+            result = f'🏷 {n}人に称号 c_{args[1]} を{"あげました" if on else "取り上げました"}' + (f'(見つからないID: {", ".join(missing)})' if missing else '')
+
+        elif cmd == '/titledelete':
+            if not args or not args[0].isdigit():
+                raise ValueError('使用法: /titledelete <称号の番号>(持っている人からも消えます)')
+            titles.delete_custom(db_query, args[0])
+            result = f'🗑 称号 c_{args[0]} を消しました'
+
         elif cmd == '/announce':
             message = ' '.join(args)
             if not message:
@@ -3404,6 +3438,13 @@ def admin_command():
   /setscore <ユーザーID> <mode> <score> - 指定ユーザーのモード別スコア設定 (soft, baked, hard, extreme, items, tetris, timeattack)
   /safety [on|off] - 強制セーフティモード（引数なしで状態表示）
   /announce <メッセージ> - 全ユーザーにお知らせを配信
+  /official <ユーザーID> <on|off> - 公式マーク(リンク共有所)を付ける/外す
+  /officiallist - 公式マークの人の一覧
+  /titlecreate <レアリティ> <名前> | <説明> - オリジナルの称号をつくる
+  /titlelist - つくった称号の一覧
+  /titlegive <ユーザーID|all> <番号> - 称号をあげる
+  /titletake <ユーザーID|all> <番号> - 称号を取り上げる
+  /titledelete <番号> - 称号を消す
   /eventadd <once|daily|weekly|monthly> <mode> <順位> <コイン> <年> <月> <日> <時> <分> - ランキング順位者へコインを自動配布するイベントを追加(JST基準)
   /eventlist - 登録済みイベント一覧を表示
   /eventremove <ID> - イベントを削除
