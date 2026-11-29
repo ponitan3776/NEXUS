@@ -4836,6 +4836,7 @@ restartBtn.addEventListener('click', ()=>{
     modalContent.innerHTML = `
       <h2 class="chat-title">💬 グローバルチャット</h2>
       <div class="chat-sub">全ユーザーと会話できます。「@ユーザーID」でメンション ・ 最新50件</div>
+      <div class="chat-nav" role="tablist"><button type="button" class="chat-nav-btn on" role="tab" aria-selected="true">💬 全体</button><button type="button" class="chat-nav-btn" id="chatGoDm" role="tab">✉ DM</button><button type="button" class="chat-nav-btn" id="chatGoHub" role="tab">🔗 リンク共有所</button></div>
       <div id="chatMessages" class="chat-scroll"><div class="chat-empty">読み込み中...</div></div>
       <div id="chatEditBar" class="edit-bar" style="display:none;"><span>✏️ メッセージを編集中</span><button type="button" id="chatEditCancel">キャンセル</button></div>
       <div id="chatImgPreview" class="chat-img-preview" style="display:none;"><img alt=""><span></span><button type="button" id="chatImgRemove" aria-label="画像を外す">✕</button></div>
@@ -4856,6 +4857,9 @@ restartBtn.addEventListener('click', ()=>{
 
     chatEditId = null; chatSelectedId = null;
     document.getElementById('chatEditCancel').addEventListener('click', cancelChatEdit);
+    // 💬 → ✉ DM / 🔗 リンク共有所 へ移動(DM・フレンド画面はログインが必要)
+    document.getElementById('chatGoDm').addEventListener('click', ()=>{ openFriendsTab = 'dm'; friendsBtn.click(); });
+    document.getElementById('chatGoHub').addEventListener('click', ()=>{ if(window.CBHub) window.CBHub.open(); });
     // 📷 画像の添付(選んだ画像は、ここで小さく圧縮してから送る)
     let chatImgBlob = null;
     const prevBox = document.getElementById('chatImgPreview');
@@ -5518,14 +5522,16 @@ restartBtn.addEventListener('click', ()=>{
     dmPollingInterval = setInterval(loadThread, 3000);
   }
 
+  let openFriendsTab = null;        // チャットの「✉ DM」から開いたときは、最初からDMの画面を出す
   friendsBtn.addEventListener('click', async () => {
-    if (!authToken) { alert('ログインするとフレンド・DM機能が使えます'); return; }
+    if (!authToken) { openFriendsTab = null; alert('ログインするとフレンド・DM機能が使えます'); return; }
+    const firstTab = ()=> openFriendsTab || (incomingRequests.length ? 'requests' : 'friends');
     // 先にモーダルを開いて「読み込み中」を見せ、通信が終わってから中身を差し替える
     // (以前は通信完了までモーダル自体が開かず、待ち時間があるように感じられていた)
     modalContent.dataset.mode = 'friends';
     modalOverlay.classList.add('show');
     // 裏の定期チェックで取得済みなら、すぐ表示する(取り直しは裏で)。まだなら「読み込み中」
-    if (socialLoaded) renderFriendsModal(incomingRequests.length ? 'requests' : 'friends');
+    if (socialLoaded) renderFriendsModal(firstTab());
     else modalContent.innerHTML = `<h2 style="color:var(--gold);">👥 フレンド・DM</h2><div class="empty-hint">読み込み中...</div>`;
     const observer = new MutationObserver(() => {
       if (!modalOverlay.classList.contains('show')) {
@@ -5540,8 +5546,9 @@ restartBtn.addEventListener('click', ()=>{
     const stillHere = modalOverlay.classList.contains('show') && modalContent.dataset.mode === 'friends';
     const typing = document.activeElement && document.activeElement.tagName === 'INPUT';
     if (stillHere && (before === null || (before !== sigOf() && !typing))) {
-      renderFriendsModal(incomingRequests.length ? 'requests' : 'friends');
+      renderFriendsModal(firstTab());
     }
+    openFriendsTab = null;
   });
 
   // ===================== テトリスモード =====================
@@ -7176,7 +7183,11 @@ function renderOtherGamesModal(){
       '⭐ 投稿は「新着」と「高評価」で並べ替え、タイトルや投稿者名でさがせます',
       '⚠ Geminiのリンク以外は「外部リンク」として警告つきで表示。開くときは、内容に同意してから移動します(リンク先のことに、運営は責任を負いません)',
       '✔ 評価の高い人には、運営から「公式マーク」が付くことがあります',
-      '🏷 運営から、オリジナルの称号がもらえることがあります。もらった称号は「称号」画面から名前の横につけられます'
+      '🏷 運営から、オリジナルの称号がもらえることがあります。もらった称号は「称号」画面から名前の横につけられます',
+      '💬 グローバルチャットから、DMとリンク共有所へすぐ移動できるように',
+      '🏠 画面が小さい端末でも、ホーム画面をスクロールして最後まで見られるように。ログインボーナスやお誘いが潰れて見える問題も直しました',
+      '☰ すべてのメニューの名前が、2行に折れずに1行で表示されるように',
+      '✨ ボタンやカード、画面の出入りの動きをなめらかにして、全体の手ざわりを整えました'
     ] },
     { version:'4.3.0', date:'2026-11-04', items:[
       '❄ バトルパスが「ウィンターパス」に生まれ変わりました。全員のレベルをリセットして、雪と氷がテーマの新シーズンがスタート',
@@ -7971,7 +7982,7 @@ function renderOtherGamesModal(){
       sheet.querySelectorAll('.qs-sec').forEach(sec=>{
         let n = 0;
         sec.querySelectorAll('.icon-btn').forEach(it=>{
-          const hay = ((it.dataset.label || '') + ' ' + (it.textContent || '')).toLowerCase();
+          const hay = ((it.dataset.label || '') + ' ' + (it.dataset.kw || '') + ' ' + (it.textContent || '')).toLowerCase();
           const hit = !q || hay.includes(q);
           it.classList.toggle('hide-q', !hit); it.classList.toggle('hit', !!q && hit);
           const hiddenBy = (sheet.dataset.ctx === 'game' && it.classList.contains('lobby-only')) || (it.style.display === 'none');

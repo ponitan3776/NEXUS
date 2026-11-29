@@ -123,6 +123,23 @@
     { id:'setplaytime', group:'🖥 サーバー', icon:'⏱', name:'自分のプレイ時間を設定', desc:'管理者自身のプレイ時間(秒)',
       fields:[ { key:'sec', type:'number', label:'秒', presets:[0, 600, 3600, 36000], step:60 } ], run:(v)=> CB().adminCommand(`/setplaytime ${v.sec}`) },
 
+    { id:'official', group:'🏷 称号・公式マーク', icon:'✔', name:'公式マークを付ける / 外す', desc:'リンク共有所で、名前の横に「✔ 公式」が出ます',
+      fields:[ { key:'user', type:'user', label:'対象のユーザー' }, { key:'act', type:'choice', label:'操作', options:[['on', '✔ 付ける'], ['off', '外す']], def:'on' } ],
+      run:(v)=> CB().adminCommand(`/official ${v.user} ${v.act}`) },
+    { id:'officiallist', group:'🏷 称号・公式マーク', icon:'📋', name:'公式マークの人の一覧', desc:'いま公式マークが付いている人', fields:[], runLabel:'表示', run:()=> CB().adminCommand('/officiallist') },
+    { id:'titlecreate', group:'🏷 称号・公式マーク', icon:'✨', name:'称号をつくる', desc:'オリジナルの称号をつくります。つくったあとは「称号をあげる」で渡せます',
+      fields:[ { key:'name', type:'text', label:'称号の名前(20文字まで・絵文字OK)', rows:1, max:20 },
+               { key:'desc', type:'text', label:'説明(省略できます)', rows:1, max:60 },
+               { key:'rarity', type:'choice', label:'レアリティ', options:[['common', 'ノーマル'], ['rare', 'レア'], ['epic', 'エピック'], ['legendary', 'レジェンド']], def:'rare' } ],
+      run:(v)=> CB().adminCommand(`/titlecreate ${v.rarity} ${v.name.trim().replace(/\|/g, '')}${v.desc.trim() ? ' | ' + v.desc.trim().replace(/\|/g, '') : ''}`) },
+    { id:'titlegive', group:'🏷 称号・公式マーク', icon:'🎁', name:'称号をあげる / 取り上げる', desc:'つくった称号を、好きな人(または全員)に渡す・取り上げる',
+      fields:[ { key:'title', type:'ctitle', label:'称号' }, { key:'user', type:'user', label:'相手', all:true }, { key:'act', type:'choice', label:'操作', options:[['give', '🎁 あげる'], ['take', '取り上げる']], def:'give' } ],
+      confirm:(v)=> v.user === 'all' ? (v.act === 'give' ? '全員に称号をあげます。よろしいですか？' : '全員から称号を取り上げます。よろしいですか？') : null,
+      run:(v)=> CB().adminCommand(`/title${v.act} ${v.user} ${v.title}`) },
+    { id:'titlelist', group:'🏷 称号・公式マーク', icon:'📜', name:'つくった称号の一覧', desc:'番号・名前・持っている人数', fields:[], runLabel:'表示', run:()=> CB().adminCommand('/titlelist') },
+    { id:'titledelete', group:'🏷 称号・公式マーク', icon:'🗑', name:'称号を消す', desc:'持っている人からも消えます(取り消し不可)', danger:true,
+      fields:[ { key:'title', type:'ctitle', label:'消す称号' } ],
+      confirm:()=> 'この称号を消します。持っている人からも消えます。よろしいですか？', run:(v)=> CB().adminCommand(`/titledelete ${v.title}`) },
     { id:'raw', group:'⌨ 上級者向け', icon:'⌨', name:'直接入力', desc:'コマンドを文字で入力して実行(例: /stats)',
       fields:[ { key:'cmd', type:'text', label:'コマンド', rows:1, max:300 } ], run:(v)=> CB().adminCommand(v.cmd.trim()) }
   ];
@@ -191,7 +208,7 @@
   function validateAll(cmd, v){
     for(const f of (cmd.fields || [])){
       if(f.show && !f.show(v)) continue;
-      if(f.type === 'user' && !v[f.key]) return `「${f.label}」を選んでください`;
+      if((f.type === 'user' || f.type === 'ctitle') && !v[f.key]) return `「${f.label}」を選んでください`;
       if(f.type === 'text' && !String(v[f.key] || '').trim()) return `「${f.label}」を入力してください`;
       if(f.type === 'bignum' && v[f.key] !== '' && !/^\d{1,300}$/.test(String(v[f.key]))) return `「${f.label}」は、数字だけ(300桁まで)で入力してください`;
       if(f.type === 'number' && f.max != null && v[f.key] > f.max) return `「${f.label}」は ${fmt(f.max)} 以下にしてください`;
@@ -236,6 +253,16 @@
       const row = el('div', 'adm-chips');
       f.options.forEach(([val, label])=>{ row.append(chip(label, v[f.key] === val, ()=>{ v[f.key] = val; [...row.children].forEach((c,i)=> c.classList.toggle('on', f.options[i][0] === val)); onChange(); })); });
       wrap.append(row);
+    } else if(f.type === 'ctitle'){
+      // つくった称号を、サーバーから読み込んで選択肢にする(値は称号の番号)
+      const s = el('select', 'adm-select'); s.innerHTML = '<option value="">読み込み中…</option>';
+      const RL = { common:'ノーマル', rare:'レア', epic:'エピック', legendary:'レジェンド' };
+      api('/api/admin/titles/custom').then(d=>{
+        const list = (d && d.titles) || [];
+        s.innerHTML = list.length ? '<option value="">称号を選ぶ</option>' + list.map(t=> `<option value="${t.num}">${esc(t.name)}(${RL[t.rarity] || ''}・${t.holders}人)</option>`).join('') : '<option value="">まだ称号がありません(先に「称号をつくる」)</option>';
+        s.value = v[f.key] || ''; onChange();
+      }).catch(()=>{ s.innerHTML = '<option value="">読み込めませんでした</option>'; });
+      s.addEventListener('change', ()=>{ v[f.key] = s.value; onChange(); }); wrap.append(s);
     } else if(f.type === 'select'){
       const s = el('select', 'adm-select'); f.options.forEach(([val, label])=>{ const o = el('option'); o.value = val; o.textContent = label; if(v[f.key] === val) o.selected = true; s.append(o); });
       s.addEventListener('change', ()=>{ v[f.key] = s.value; onChange(); }); wrap.append(s);

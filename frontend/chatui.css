@@ -108,3 +108,11 @@
 .pg-err{ margin:0 0 8px; padding:8px 10px; border-radius:10px; font-size:13px; background:rgba(255,80,80,.16); color:#ffb3b3; }
 .pg-err[hidden]{ display:none; }
 .pg-btns{ display:flex; gap:8px; } .pg-btns .primary-btn{ flex:1; margin:0; } .pg-btns .fbtn{ min-height:44px; padding:0 16px; }
+
+/* 💬 グローバルチャット上のナビ(全体 / DM / リンク共有所) (v4.4) */
+.chat-nav{ display:flex; gap:6px; margin:0 0 8px; padding:4px; background:var(--panel-light); border-radius:14px; }
+.chat-nav-btn{ flex:1 1 0; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding:8px 6px; border:none; border-radius:10px;
+  background:transparent; color:var(--text-dim); font:800 12px var(--sans); cursor:pointer; transition:background .2s, color .2s, transform .15s; }
+.chat-nav-btn.on{ background:linear-gradient(135deg, var(--gold), var(--coral)); color:#2a1730; cursor:default; }
+.chat-nav-btn:not(.on):hover{ background:rgba(255,255,255,.08); color:var(--text); }
+.chat-nav-btn:not(.on):active{ transform:scale(.96); }

@@ -46,6 +46,8 @@
   const reviewLine = (r, p, deletable)=> `<div class="hub-rv">${nameHtml(r.user)}<span class="hub-stars">${stars(r.rating)}</span>${r.comment ? `<span class="hub-colon">:</span> <span class="hub-rv-c">${esc(r.comment)}</span>` : ''}${deletable ? `<button type="button" class="hub-x" data-rvdel="${esc(r.user.id)}" data-post="${p.id}" aria-label="このレビューを消す">🗑</button>` : ''}</div>`;
   const note = (html, cls)=> `<div class="hw-banner ${cls || ''}" style="margin:8px 0;text-align:left;">${html}</div>`;
 
+  const skeleton = ()=> head() + '<div class="hub-skel" aria-label="読み込み中"><div></div><div></div><div></div></div>';
+
   // ---- 通信 ----
   async function loadList(){
     const d = await CB().api(`/api/hub/posts?sort=${encodeURIComponent(sort)}${query ? '&q=' + encodeURIComponent(query) : ''}`);
@@ -166,7 +168,7 @@
         if(CB().toast) CB().toast('🔗 リンクを投稿しました');
         if(!active(t)) return;
         sort = 'new'; query = ''; view = { name:'list' };
-        await loadList(); if(active(t)) render();
+        await loadList(); if(active(t)){ render(); const c = mc().querySelector('.hub-card'); if(c) c.classList.add('fresh'); }
       }catch(e){ if(active(t)){ err.textContent = e.message || '投稿できませんでした'; btn.disabled = false; } }
       finally{ busy = false; }
     });
@@ -187,7 +189,7 @@
     view = { name:'post', id };
     const t = token;
     const cached = posts.find(x=> x.id === id);
-    if(cached) render(); else mc().innerHTML = head() + '<div class="empty-hint">読み込み中...</div>';
+    if(cached) render(); else mc().innerHTML = skeleton();
     try{
       const d = await CB().api(`/api/hub/posts/${id}`);
       if(!active(t) || view.name !== 'post' || view.id !== id) return;
@@ -238,7 +240,8 @@
     wireCommon(body);
     body.querySelectorAll('[data-r]').forEach(b=> b.addEventListener('click', ()=>{
       view.rating = parseInt(b.dataset.r); view.text = body.querySelector('#hrText').value;
-      body.querySelectorAll('[data-r]').forEach(x=> x.classList.toggle('on', parseInt(x.dataset.r) <= view.rating));
+      body.querySelectorAll('[data-r]').forEach(x=>{ const on = parseInt(x.dataset.r) <= view.rating; x.classList.toggle('on', on); x.classList.remove('pop'); if(on){ void x.offsetWidth; x.classList.add('pop'); } });
+      if(CB().vibrate) CB().vibrate(10);
     }));
     const send = body.querySelector('#hrSend');
     if(send) send.addEventListener('click', ()=> sendReview(p, body));
@@ -372,7 +375,7 @@
     body.dataset.mode = 'hub';
     mo().classList.add('show');
     view = { name:'list' }; sort = 'new'; query = '';
-    body.innerHTML = head() + '<div class="empty-hint">読み込み中...</div>';
+    body.innerHTML = skeleton();
     await refreshList();
   }
 

@@ -31,6 +31,7 @@
 <link rel="stylesheet" href="chatui.css?v=4.4.0">
 <link rel="stylesheet" href="menumedia.css?v=4.4.0">
 <link rel="stylesheet" href="v43.css?v=4.4.0">
+<link rel="stylesheet" href="polish.css?v=4.4.0">
 </head>
 <body>
 <!-- ✨ ロード画面: ページを開いた瞬間に出て、準備ができたら消える(script.js の start() が CBLoading を操作する) -->
@@ -191,14 +192,14 @@
       <div class="qs-body">
         <div class="qs-sec"><div class="qs-sec-h">🎮 あそぶ</div><div class="qs-grid">
           <div class="icon-btn lobby-only" data-proxy="titleStartBtn" data-label="PLAY">▶️</div>
-          <div class="icon-btn lobby-only" data-proxy="titleTimeAttackBtn" data-label="タイムアタック">⏱</div>
+          <div class="icon-btn lobby-only" data-proxy="titleTimeAttackBtn" data-label="タイムアタック" data-kw="">⏱</div>
           <div class="icon-btn lobby-only" data-proxy="titleWeeklyBtn" data-label="週替わり">🎲</div>
           <div class="icon-btn" data-proxy="titleMiniBtn" data-label="ミニゲーム">🕹</div>
           <div class="icon-btn" data-proxy="titleOtherGamesBtn" data-label="別のゲーム">🎮</div>
           <div class="icon-btn" data-v43="favorites" data-label="お気に入り">💖</div>
           <div class="icon-btn" data-v43="recent" data-label="最近遊んだ">🕘</div>
           <div class="icon-btn" data-v43="random" data-label="ランダム">🎲</div>
-          <div class="icon-btn" data-v43="tutorial" data-label="あそびかた チュートリアル">📖</div>
+          <div class="icon-btn" data-v43="tutorial" data-label="チュートリアル" data-kw="あそびかた チュートリアル">📖</div>
         </div></div>
         <div class="qs-sec"><div class="qs-sec-h">🎁 あつめる</div><div class="qs-grid">
           <div class="icon-btn" data-proxy="titleGachaBtn" data-label="ガチャ">🎰</div>
@@ -206,13 +207,13 @@
           <div class="icon-btn ev-only" data-proxy="titleEventBtn" data-label="ハロウィン" style="display:none;">🎃</div>
           <div class="icon-btn" data-proxy="questBtn" data-label="クエスト">📋</div>
           <div class="icon-btn" data-v43="achievements" data-label="実績">🏆</div>
-          <div class="icon-btn" data-proxy="titleRecordsBtn" data-label="記録 プレイ記録">📜</div>
+          <div class="icon-btn" data-proxy="titleRecordsBtn" data-label="記録" data-kw="記録 プレイ記録">📜</div>
           <div class="icon-btn" data-proxy="titleTitlesBtn" data-label="称号">🏷</div>
           <div class="icon-btn" data-v43="profile" data-label="プロフィール">👤</div>
           <div class="icon-btn" data-v43="collection" data-label="コレクション">📦</div>
-          <div class="icon-btn" data-v43="premium" data-label="プレミアム 💎 ブースト ショップ 限定モード">💎</div>
-          <div class="icon-btn" data-v43="wgacha" data-label="ウィンターガチャ ❄ スキン">❄</div>
-          <div class="icon-btn" data-v43="stats" data-label="統計 プレイ履歴 連続">📊</div>
+          <div class="icon-btn" data-v43="premium" data-label="プレミアム" data-kw="プレミアム 💎 ブースト ショップ 限定モード">💎</div>
+          <div class="icon-btn" data-v43="wgacha" data-label="冬ガチャ" data-kw="ウィンターガチャ ❄ スキン">❄</div>
+          <div class="icon-btn" data-v43="stats" data-label="統計" data-kw="統計 プレイ履歴 連続">📊</div>
         </div></div>
         <div class="qs-sec"><div class="qs-sec-h">👥 みんなと</div><div class="qs-grid">
           <div class="icon-btn" id="friendsBtn" data-label="フレンド">
@@ -227,13 +228,13 @@
           </div>
           <div class="icon-btn" id="rankingBtn" data-label="ランキング">🏅</div>
           <div class="icon-btn" data-proxy="titlePollBtn" data-label="投票">🗳</div>
-          <div class="icon-btn" data-proxy="titleHubBtn" data-label="リンク共有所 リンク ゲーム 共有 レビュー 評価">🔗</div>
+          <div class="icon-btn" data-proxy="titleHubBtn" data-label="リンク共有所" data-kw="リンク共有所 リンク ゲーム 共有 レビュー 評価">🔗</div>
           <div class="icon-btn" data-act="gift" data-label="ギフト">🎁</div>
         </div></div>
         <div class="qs-sec"><div class="qs-sec-h">⚙ せってい</div><div class="qs-grid">
           <div class="icon-btn" id="settingsBtn" data-label="設定">⚙️</div>
-          <div class="icon-btn" data-v43="themes" data-label="テーマ 演出 勝利演出 レベルアップ">🎨</div>
-          <div class="icon-btn" data-v43="cloud" data-label="データ保存 バックアップ">💾</div>
+          <div class="icon-btn" data-v43="themes" data-label="テーマ" data-kw="テーマ 演出 勝利演出 レベルアップ">🎨</div>
+          <div class="icon-btn" data-v43="cloud" data-label="データ保存" data-kw="データ保存 バックアップ">💾</div>
           <div class="icon-btn" id="soundBtn" data-label="サウンド">🔊</div>
           <div class="icon-btn" id="musicBtn" data-label="BGM">🎵</div>
           <div class="icon-btn" id="accountBtn" data-label="アカウント">👤</div>
