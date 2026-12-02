@@ -28,6 +28,7 @@ const ADMIN_USER_ID = 'vortx';
   // ファイルは frontend/bgm/ の中に置く
   const MUSIC_LIBRARY = [
     { title:'月光 第1楽章', artist:'ベートーヴェン', file:'moonlight.mp3', category:'クラシック', emoji:'🌙' },
+    { title:'Me Quedo', artist:'Daddy Yankee', file:'Me Quedo.m4a', category:'その他', emoji:'🔥' },
     { title:'月が綺麗ねと言われたい！', artist:'柿崎ユウタ', file:'beautifulmoon.mp3', category:'その他', emoji:'🌙' },
     { title:'マーシャル・マキシマイザー', artist:'柊マグネタイト', file:'marshallmaximizer.mp3', category:'その他', emoji:'🎰' },
     { title:'お前うんち俺もうんち', artist:'須和しわす', file:'poop.mp3', category:'クラシック', emoji:'💩' },
